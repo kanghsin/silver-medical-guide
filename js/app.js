@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=10';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=11';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=10';
+} from './triage-engine.js?v=11';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -80,7 +80,6 @@ const el = {
   clearTriageBtn: document.getElementById('clearTriageBtn'),
 
   triageResultBox: document.getElementById('triageResultBox'),
-  emergencyBanner: document.getElementById('emergencyBanner'),
   resultConfidence: document.getElementById('resultConfidence'),
   resultPrimaryDept: document.getElementById('resultPrimaryDept'),
   resultReasoning: document.getElementById('resultReasoning'),
@@ -393,7 +392,6 @@ function clearAllTriageState() {
   el.selectedCountNum.textContent = '0';
   el.selectedSummaryBar.hidden = true;
   el.triageResultBox.hidden = true;
-  el.emergencyBanner.hidden = true;
   stopSpeech();
   renderSymptomCategoryTabs();
   renderSymptomChips();
@@ -462,7 +460,6 @@ function runTriageEvaluation() {
   state.lastEvaluation = result;
 
   el.triageResultBox.hidden = false;
-  el.emergencyBanner.hidden = !result.isEmergency;
   el.resultConfidence.textContent = result.confidenceLabel;
   el.resultPrimaryDept.textContent = result.primaryDept;
   el.resultReasoning.textContent = result.reasoning;
@@ -1417,7 +1414,7 @@ function bindEvents() {
   el.speakResultBtn.addEventListener('click', () => {
     if (!state.lastEvaluation) return;
     const r = state.lastEvaluation;
-    const msg = `${r.isEmergency ? '注意，偵測到緊急警訊症狀，請立即撥打119或前往急診。' : ''}AI 症狀評估建議您優先掛號 ${r.primaryDept}。${r.reasoning}。${r.info.levelAdvice}`;
+    const msg = `AI 症狀評估建議您優先掛號 ${r.primaryDept}。${r.reasoning}。${r.info.levelAdvice}`;
     speakText(msg);
   });
 

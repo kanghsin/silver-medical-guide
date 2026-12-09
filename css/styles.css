@@ -79,6 +79,10 @@ body.high-contrast .confidence-pill {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: 'Noto Sans TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1101,33 +1105,6 @@ body.high-contrast .selected-mini-tag {
   border-radius: var(--radius-md);
   background: var(--bg-soft);
   border: 2px solid var(--brand-primary);
-}
-
-.emergency-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--danger-bg);
-  border: 2px solid var(--danger);
-  color: #7f1010;
-  padding: 16px 20px;
-  border-radius: 14px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-body.high-contrast .emergency-banner {
-  background: #380000;
-  color: #ffffff;
-}
-
-.emergency-icon {
-  font-size: 2rem;
-}
-
-.emergency-banner p {
-  margin: 4px 0 0;
 }
 
 .result-main-grid {
