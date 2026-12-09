@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=15';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=16';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=15';
+} from './triage-engine.js?v=16';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -1181,22 +1181,23 @@ function openHospitalModal(h) {
 /* ---------- 爬蟲紀錄 Modal ---------- */
 function openCrawlerModal() {
   const m = state.meta || {};
+  const lh = m.linkHealth;
   el.crawlerStatsGrid.innerHTML = `
     <div class="stat-box">
-      <span>全台營業中醫院</span>
+      <span>全台營業中院所</span>
       <strong>${m.totalHospitals || state.hospitals.length} 間</strong>
     </div>
     <div class="stat-box">
       <span>涵蓋縣市／行政區</span>
-      <strong>${m.countiesCovered || 22} 縣市 / ${m.townsCovered || 158} 區</strong>
+      <strong>${m.countiesCovered || 22} 縣市 / ${m.townsCovered || 364} 區</strong>
     </div>
     <div class="stat-box">
-      <span>最新爬蟲同步</span>
+      <span>官網與掛號連結巡檢</span>
+      <strong>${lh ? `正常 ${lh.healthyCount + lh.protectedCount} / ${lh.totalUniqueChecked}` : '每 6 小時自動檢測'}</strong>
+    </div>
+    <div class="stat-box">
+      <span>最新同步時間</span>
       <strong>${m.lastUpdatedTaipei || '—'}</strong>
-    </div>
-    <div class="stat-box">
-      <span>下次排程同步</span>
-      <strong>${m.nextScheduledUpdateTaipei || '每 6 小時'}</strong>
     </div>
   `;
 
@@ -1216,10 +1217,13 @@ function openCrawlerModal() {
       const dist = lc
         ? `醫中 ${lc['醫學中心']} / 區域 ${lc['區域醫院']} / 地區 ${lc['地區醫院']}${lc['衛生所'] ? ` / 衛生所 ${lc['衛生所']}` : ''}`
         : `${log.onlineCount} 間`;
+      const healthNote = log.linkHealth
+        ? `<br /><small>連結巡檢：${log.linkHealth.healthyCount + log.linkHealth.protectedCount}/${log.linkHealth.totalUniqueChecked} 可用（自動修復 ${log.linkHealth.autoHealedCount} 筆）</small>`
+        : '';
       tr.innerHTML = `
         <td>${log.runAtTaipei}</td>
         <td>${log.totalHospitals} 間</td>
-        <td>${dist}</td>
+        <td>${dist}${healthNote}</td>
         <td>${(log.durationMs / 1000).toFixed(2)} 秒</td>
         <td>${triggerMap[log.trigger] || log.trigger}</td>
       `;

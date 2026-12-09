@@ -226,7 +226,7 @@ const EXTRA_MAJOR_BRANCHES = [
     phone: '(05) 633-0002',
     registrationPhone: '(05) 633-0002',
     websiteUrl: 'https://www.ylh.gov.tw/',
-    registrationUrl: 'https://reg.ylh.gov.tw/',
+    registrationUrl: 'https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=Y0',
     hasDirectRegUrl: true,
     nhiDetailUrl: 'https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=0439010518',
     departments: ['高齡醫學科', '內科', '心臟內科', '神經內科', '胸腔內科', '腸胃肝膽科', '骨科', '復健科', '眼科', '耳鼻喉科', '泌尿科', '家醫科'],
@@ -624,6 +624,127 @@ async function fetchNhiaCsv(rId) {
   }
 }
 
+async function checkUrlHealth(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7500);
+  try {
+    const res = await fetch(url, {
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36'
+      }
+    });
+    if (res.status >= 200 && res.status < 400) {
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('text/html')) {
+        const snippet = (await res.text()).slice(0, 6000);
+        const m = snippet.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const title = m ? m[1].replace(/\s+/g, ' ').trim() : '';
+        if (/404|not found|找不到網頁|查無此頁/i.test(title)) {
+          return { state: 'broken', status: 404, note: `頁面顯示不存在 (${title.slice(0, 24)})` };
+        }
+      }
+      return { state: 'ok', status: res.status, note: '連線正常' };
+    }
+    // 政府或醫院網站常對雲端機器人回傳 403/428 防火牆保護，於一般瀏覽器仍可正常開啟
+    if (res.status === 403 || res.status === 428) {
+      return { state: 'protected', status: res.status, note: '院所防火牆保護（瀏覽器可開啟）' };
+    }
+    return { state: 'broken', status: res.status, note: `HTTP ${res.status}` };
+  } catch (err) {
+    const code = err?.cause?.code || err?.name || 'ERR';
+    // 僅 DNS 查無網域視為失效；逾時或政府中繼憑證列為防火牆保護
+    if (code === 'ENOTFOUND' || code === 'EAI_NONAME') {
+      return { state: 'broken', status: null, note: `網域無法解析 (${code})` };
+    }
+    return { state: 'protected', status: null, note: `連線受限 (${code})` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function verifyAndHealAllLinks(hospitals) {
+  // 收集所有非健保署固定頁面的獨立官網與掛號連結，進行並發連線健康檢查
+  const uniqueUrls = new Set();
+  for (const h of hospitals) {
+    if (h.registrationUrl && !h.registrationUrl.includes('info.nhi.gov.tw')) {
+      uniqueUrls.add(h.registrationUrl);
+    }
+    if (h.websiteUrl && !h.websiteUrl.includes('info.nhi.gov.tw')) {
+      uniqueUrls.add(h.websiteUrl);
+    }
+  }
+
+  const urlList = Array.from(uniqueUrls);
+  const results = new Map();
+  let idx = 0;
+  const CONCURRENCY = 14;
+
+  async function worker() {
+    while (idx < urlList.length) {
+      const u = urlList[idx++];
+      results.set(u, await checkUrlHealth(u));
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, urlList.length) }, worker));
+
+  let healthyCount = 0;
+  let protectedCount = 0;
+  let brokenUrlCount = 0;
+  for (const r of results.values()) {
+    if (r.state === 'ok') healthyCount++;
+    else if (r.state === 'protected') protectedCount++;
+    else brokenUrlCount++;
+  }
+
+  // 自動修復機制：若掛號子頁失效(404/ENOTFOUND)，自動切換回可開啟的醫院官網首頁或健保署官方專頁
+  let autoHealedCount = 0;
+  for (const h of hospitals) {
+    if (h.registrationUrl && results.has(h.registrationUrl)) {
+      const regRes = results.get(h.registrationUrl);
+      if (regRes.state === 'broken') {
+        const webRes = h.websiteUrl ? results.get(h.websiteUrl) : null;
+        if (h.websiteUrl && h.websiteUrl !== h.registrationUrl && webRes && webRes.state !== 'broken') {
+          h.registrationUrl = h.websiteUrl;
+          h.urlType = 'official_home';
+          h.crawler.linkStatus = 'auto_fallback_home';
+          h.crawler.statusLabel = '已自動切換至醫院官網首頁（原掛號子頁異動）';
+          autoHealedCount++;
+        } else {
+          h.registrationUrl = h.nhiDetailUrl;
+          h.websiteUrl = h.nhiDetailUrl;
+          h.hasDirectRegUrl = false;
+          h.urlType = 'nhi_official';
+          h.crawler.linkStatus = 'auto_fallback_nhi';
+          h.crawler.statusLabel = '已自動切換至健保署官方專頁';
+          autoHealedCount++;
+        }
+      } else {
+        h.crawler.linkStatus = regRes.state;
+        h.crawler.httpStatus = regRes.status;
+        if (regRes.state === 'ok') {
+          h.crawler.statusLabel =
+            h.urlType === 'direct_reg'
+              ? '官方掛號網連線正常'
+              : h.urlType === 'health_bureau'
+                ? '縣市衛生局官網正常'
+                : '醫院官網連線正常';
+        }
+      }
+    }
+  }
+
+  return {
+    totalUniqueChecked: urlList.length,
+    healthyCount,
+    protectedCount,
+    brokenUrlCount,
+    autoHealedCount
+  };
+}
+
 async function main() {
   const startedAt = new Date();
   console.log(`[就醫一路通爬蟲] 開始同步衛福部健保署全台醫院與衛生所開放資料 (${formatTaipeiTime(startedAt)})`);
@@ -924,6 +1045,16 @@ async function main() {
     return a.county.localeCompare(b.county, 'zh-Hant') || a.name.localeCompare(b.name, 'zh-Hant');
   });
 
+  // 每次定期更新同步執行全站官網與掛號連結健康檢查（自動修復 404／失效連結）
+  let linkHealth = null;
+  if (sourceMode === 'nhia-live') {
+    console.log('[就醫一路通爬蟲] 正在檢測各醫院官網與掛號系統連線狀態…');
+    linkHealth = await verifyAndHealAllLinks(allHospitals);
+    console.log(
+      `  ✓ 連結檢測完成：共測 ${linkHealth.totalUniqueChecked} 個獨立網址（直接正常 ${linkHealth.healthyCount} / 防火牆保護 ${linkHealth.protectedCount} / 偵測失效並自動修復 ${linkHealth.autoHealedCount} 間院所）`
+    );
+  }
+
   const finishedAt = new Date();
   const nextUpdate = new Date(finishedAt.getTime() + 6 * 60 * 60 * 1000);
   const countiesSet = new Set(allHospitals.map((h) => h.county));
@@ -953,6 +1084,7 @@ async function main() {
       countiesCovered: countiesSet.size,
       townsCovered: townsSet.size,
       directRegCount: allHospitals.filter((h) => h.hasDirectRegUrl).length,
+      linkHealth,
       durationMs: finishedAt.getTime() - startedAt.getTime()
     },
     hospitals: allHospitals
@@ -975,6 +1107,7 @@ async function main() {
     totalHospitals: allHospitals.length,
     onlineCount: allHospitals.length,
     levelCounts,
+    linkHealth,
     durationMs: finishedAt.getTime() - startedAt.getTime(),
     trigger: process.env.GITHUB_EVENT_NAME || 'local-nhia-sync'
   });

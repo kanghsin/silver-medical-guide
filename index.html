@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=15" />
+  <link rel="stylesheet" href="css/styles.css?v=16" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -649,7 +649,7 @@
           <p>
             本專案透過 <code>.github/workflows/update-hospitals.yml</code> 設定 <code>cron: '0 */6 * * *'</code>，
             於每日台北時間 <strong>02:00、08:00、14:00、20:00</strong> 自動啟動 <code>scripts/scrape_hospitals.mjs</code>，
-            向衛福部健保署開放資料 API 即時同步全台所有營業中醫學中心、區域醫院、地區醫院與公立衛生所名冊，並更新回 <code>data/hospitals.json</code>。
+            向衛福部健保署開放資料 API 即時同步全台所有營業中醫學中心、區域醫院、地區醫院與公立衛生所名冊，並<strong>自動巡檢各醫院官方網站與網路掛號連結是否可正常開啟</strong>（若偵測到 404 或網址失效會自動降級導回醫院官網首頁或健保署官方專頁），更新至 <code>data/hospitals.json</code>。
           </p>
         </div>
 
@@ -712,6 +712,6 @@
     })();
   </script>
 
-  <script type="module" src="js/app.js?v=15"></script>
+  <script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>
