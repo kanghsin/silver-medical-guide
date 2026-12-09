@@ -125,7 +125,8 @@ const el = {
   footerCrawlerBtn: document.getElementById('footerCrawlerBtn'),
 
   contrastToggleBtn: document.getElementById('contrastToggleBtn'),
-  stopSpeechBtn: document.getElementById('stopSpeechBtn')
+  stopSpeechBtn: document.getElementById('stopSpeechBtn'),
+  backToTopBtn: document.getElementById('backToTopBtn')
 };
 
 /* ---------- 三大分頁切換（首頁 / AI 症狀評估 / 全台醫院地圖） ---------- */
@@ -1074,20 +1075,42 @@ function bindEvents() {
       closeModal('crawlerModal');
     }
   });
+
+  // 右下角回到最上方小圓圈按鈕
+  const updateBackToTopVisibility = () => {
+    if (!el.backToTopBtn) return;
+    const shouldShow = window.scrollY > 180;
+    el.backToTopBtn.classList.toggle('is-visible', shouldShow);
+  };
+
+  window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
+  updateBackToTopVisibility();
+
+  if (el.backToTopBtn) {
+    el.backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 }
 
 function init() {
+  // 關閉瀏覽器自動記憶捲動位置，確保每次重新整理都回到首頁最上方
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+  }
+
   setupAccessibilityControls();
   renderSymptomCategoryTabs();
   renderSymptomChips();
   setupVoiceInput();
   bindEvents();
 
-  const initialHash = window.location.hash.replace('#', '');
-  switchTab(['home', 'triage', 'explorer'].includes(initialHash) ? initialHash : 'home', {
-    updateHash: false,
+  // 重新整理頁面一律回到「首頁」最上方
+  switchTab('home', {
+    updateHash: true,
     scrollToTop: false
   });
+  window.scrollTo(0, 0);
 
   loadData();
 }
