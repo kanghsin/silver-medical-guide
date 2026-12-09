@@ -1852,6 +1852,18 @@ body.high-contrast .feature-chip.is-active {
   font-size: 1rem;
   font-weight: 800;
   color: var(--text-primary);
+  padding: 4px 10px;
+  margin-left: -10px;
+  border-radius: 10px;
+}
+
+.results-count.results-flash {
+  animation: resultsHighlightFlash 0.85s ease;
+}
+
+@keyframes resultsHighlightFlash {
+  0%   { background-color: #cde5ff; }
+  100% { background-color: transparent; }
 }
 
 /* 醫院卡片 */

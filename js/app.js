@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=9';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=10';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=9';
+} from './triage-engine.js?v=10';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -589,6 +589,7 @@ function renderQuickAreaButtons(countyCounts, townCounts) {
       state.selectedTown = null;
       state.displayLimit = PAGE_SIZE;
       updateExplorerView();
+      scrollResultsListToTop();
     });
     wrap.appendChild(allBtn);
 
@@ -642,18 +643,37 @@ function renderQuickAreaButtons(countyCounts, townCounts) {
   });
 }
 
+// 點擊地圖縣市或行政區後，自動將右側院所列表平滑捲動至最上方並給予視覺提示
+function scrollResultsListToTop() {
+  if (!el.resultsCountText) return;
+  const headerEl = document.querySelector('.site-header');
+  const headerOffset = headerEl ? headerEl.getBoundingClientRect().height + 16 : 150;
+  const rect = el.resultsCountText.getBoundingClientRect();
+  const targetY = Math.max(0, window.scrollY + rect.top - headerOffset);
+
+  window.scrollTo({ top: targetY, behavior: 'smooth' });
+
+  el.resultsCountText.classList.remove('results-flash');
+  void el.resultsCountText.offsetWidth;
+  el.resultsCountText.classList.add('results-flash');
+}
+
 function handleSelectCounty(county) {
   state.selectedCounty = county;
   state.selectedTown = null;
   state.isSubZoom = false;
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
+  const mapPanel = el.taiwanMapContainer?.closest('.map-panel');
+  if (mapPanel) mapPanel.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollResultsListToTop();
 }
 
 function handleSelectTown(town) {
   state.selectedTown = state.selectedTown === town ? null : town;
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
+  scrollResultsListToTop();
 }
 
 // 智慧中文醫院搜尋比對：自動將「台→臺」、支援俗稱簡稱與依序模糊比對（如「台北聯合醫院」可命中「臺北市立聯合醫院」）
@@ -780,6 +800,9 @@ function updateExplorerView() {
     onEnterSubZoom: () => {
       state.isSubZoom = true;
       updateExplorerView();
+      const mapPanel = el.taiwanMapContainer?.closest('.map-panel');
+      if (mapPanel) mapPanel.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollResultsListToTop();
     },
     onHoverInfo: updateHoverBanner
   });
@@ -1415,6 +1438,7 @@ function bindEvents() {
     el.toggleSubZoomBtn.addEventListener('click', () => {
       state.isSubZoom = true;
       updateExplorerView();
+      scrollResultsListToTop();
     });
   }
 
