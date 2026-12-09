@@ -1302,15 +1302,13 @@ body.high-contrast .disclaimer-box {
   align-items: start;
 }
 
-/* 左欄：大尺寸獨立捲動地圖卡片（不跟著右側醫院清單一起捲動！） */
+/* 左欄：大尺寸獨立捲動地圖卡片（點選時完全穩住不亂跳） */
 .map-panel {
   background: var(--bg-surface);
   border: 2px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 18px;
   box-shadow: var(--shadow-sm);
-  position: sticky;
-  top: 138px;
   max-height: calc(100vh - 154px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1318,16 +1316,29 @@ body.high-contrast .disclaimer-box {
   scrollbar-color: #9bc0e6 #edf5fe;
 }
 
-.map-panel::-webkit-scrollbar {
+/* 右欄：獨立捲動醫療院所清單欄（點選區域只捲動右側清單，左側地圖完全不動！） */
+.results-panel {
+  max-height: calc(100vh - 154px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #9bc0e6 #edf5fe;
+}
+
+.map-panel::-webkit-scrollbar,
+.results-panel::-webkit-scrollbar {
   width: 8px;
 }
 
-.map-panel::-webkit-scrollbar-track {
+.map-panel::-webkit-scrollbar-track,
+.results-panel::-webkit-scrollbar-track {
   background: #edf5fe;
   border-radius: 999px;
 }
 
-.map-panel::-webkit-scrollbar-thumb {
+.map-panel::-webkit-scrollbar-thumb,
+.results-panel::-webkit-scrollbar-thumb {
   background: #9bc0e6;
   border-radius: 999px;
 }
@@ -2760,10 +2771,12 @@ body.high-contrast .back-to-top-btn {
     grid-template-columns: 1fr;
   }
 
-  .map-panel {
+  .map-panel,
+  .results-panel {
     position: static;
     max-height: none;
     overflow-y: visible;
+    padding-right: 0;
   }
 
   .map-stage {

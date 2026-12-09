@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=13';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=14';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=13';
+} from './triage-engine.js?v=14';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -786,15 +786,15 @@ function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = f
   );
 }
 
-// 點擊地圖縣市或行政區後，自動將右側院所列表平滑捲動至最上方並給予視覺提示
+// 點擊地圖區域後：僅讓「右側院所清單欄」在自身容器內平滑捲回頂端，整個頁面與左側地圖完全不動！
 function scrollResultsListToTop() {
   if (!el.resultsCountText) return;
-  const headerEl = document.querySelector('.site-header');
-  const headerOffset = headerEl ? headerEl.getBoundingClientRect().height + 16 : 150;
-  const rect = el.resultsCountText.getBoundingClientRect();
-  const targetY = Math.max(0, window.scrollY + rect.top - headerOffset);
-
-  window.scrollTo({ top: targetY, behavior: 'smooth' });
+  const resultsPanel = el.resultsCountText.closest('.results-panel');
+  if (resultsPanel && resultsPanel.scrollHeight > resultsPanel.clientHeight + 4) {
+    // 桌機雙欄獨立捲動：只捲動右側清單欄至結果列頂端，絕不牽動整頁與左側地圖
+    const targetTop = Math.max(0, el.resultsCountText.offsetTop - resultsPanel.offsetTop - 10);
+    resultsPanel.scrollTo({ top: targetTop, behavior: 'smooth' });
+  }
 
   el.resultsCountText.classList.remove('results-flash');
   void el.resultsCountText.offsetWidth;
@@ -807,8 +807,6 @@ function handleSelectCounty(county) {
   state.isSubZoom = false;
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
-  const mapPanel = el.taiwanMapContainer?.closest('.map-panel');
-  if (mapPanel) mapPanel.scrollTo({ top: 0, behavior: 'smooth' });
   scrollResultsListToTop();
 }
 
@@ -943,8 +941,6 @@ function updateExplorerView() {
     onEnterSubZoom: () => {
       state.isSubZoom = true;
       updateExplorerView();
-      const mapPanel = el.taiwanMapContainer?.closest('.map-panel');
-      if (mapPanel) mapPanel.scrollTo({ top: 0, behavior: 'smooth' });
       scrollResultsListToTop();
     },
     onHoverInfo: updateHoverBanner
@@ -1782,18 +1778,25 @@ function bindEvents() {
     }
   });
 
-  // 右下角回到最上方小圓圈按鈕（向下滑動頁面才浮現）
+  // 右下角回到最上方小圓圈按鈕（整個頁面或右側院所清單往下滑動時浮現）
+  const resultsPanelEl = document.querySelector('.results-panel');
   const updateBackToTopVisibility = () => {
     if (!el.backToTopBtn) return;
-    el.backToTopBtn.classList.toggle('is-visible', window.scrollY > 120);
+    const pageScrolled = window.scrollY > 120;
+    const panelScrolled = Boolean(resultsPanelEl && resultsPanelEl.scrollTop > 120);
+    el.backToTopBtn.classList.toggle('is-visible', pageScrolled || panelScrolled);
   };
 
   window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
+  if (resultsPanelEl) {
+    resultsPanelEl.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
+  }
   updateBackToTopVisibility();
 
   if (el.backToTopBtn) {
     el.backToTopBtn.addEventListener('click', () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (resultsPanelEl) resultsPanelEl.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 }
