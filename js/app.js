@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=16';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=17';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=16';
+} from './triage-engine.js?v=17';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -1054,10 +1054,13 @@ function renderHospitalCards(list) {
     const remainCount = Math.max(sortedDepts.length - previewDepts.length, 0);
 
     const regBtnLabel = getOfficialLinkLabel(h);
-    const distanceBadgeHtml =
+    const isUnreachable = h.crawler?.linkStatus === 'unreachable';
+    const statusPillHtml =
       h._distanceKm != null
         ? `<span class="distance-pill" title="與目前位置之估算距離">📍 ${formatDistanceLabel(h._distanceKm)}</span>`
-        : '<span class="crawler-pill">✓ 健保署同步</span>';
+        : isUnreachable
+          ? '<span class="crawler-pill is-warn" title="最近一次每 6 小時自動巡檢發現院所網站連線異常，已暫改連健保署專頁，建議可先電話掛號">⚠️ 官網暫異常・建議電話掛號</span>'
+          : '<span class="crawler-pill">✓ 巡檢正常</span>';
 
     card.innerHTML = `
       <div class="card-top-row">
@@ -1069,7 +1072,7 @@ function renderHospitalCards(list) {
           </div>
           <h3 class="hospital-name">${h.name}</h3>
         </div>
-        ${distanceBadgeHtml}
+        ${statusPillHtml}
       </div>
 
       <div class="hospital-meta">
@@ -1162,9 +1165,10 @@ function openHospitalModal(h) {
   }
 
   el.modalCrawlerInfo.innerHTML = `
-    <strong>🔄 資料同步來源：</strong>${h.crawler?.statusLabel || '衛福部健保署開放資料'}
+    <strong>🔄 每 6 小時巡檢狀態：</strong>${h.crawler?.statusLabel || '衛福部健保署開放資料'}
     ${h.code ? `｜ 醫事機構代碼：${h.code}` : ''}
-    ｜ 最新更新：${state.meta?.lastUpdatedTaipei || '每 6 小時同步'}
+    ｜ 最新檢測：${state.meta?.lastUpdatedTaipei || '每 6 小時同步'}
+    ${h.crawler?.originalRegUrl ? `<br /><small>原院所掛號網址（待院方伺服器恢復後下一次巡檢自動切回）：<a href="${h.crawler.originalRegUrl}" target="_blank" rel="noopener noreferrer">${h.crawler.originalRegUrl}</a></small>` : ''}
   `;
 
   el.modalMapLink.href = state.userLocation
@@ -1188,18 +1192,34 @@ function openCrawlerModal() {
       <strong>${m.totalHospitals || state.hospitals.length} 間</strong>
     </div>
     <div class="stat-box">
-      <span>涵蓋縣市／行政區</span>
-      <strong>${m.countiesCovered || 22} 縣市 / ${m.townsCovered || 364} 區</strong>
-    </div>
-    <div class="stat-box">
       <span>官網與掛號連結巡檢</span>
       <strong>${lh ? `正常 ${lh.healthyCount + lh.protectedCount} / ${lh.totalUniqueChecked}` : '每 6 小時自動檢測'}</strong>
+    </div>
+    <div class="stat-box">
+      <span>異常偵測與自動保護</span>
+      <strong>${lh ? `${lh.autoHealedCount} 間已保護` : '—'}</strong>
     </div>
     <div class="stat-box">
       <span>最新同步時間</span>
       <strong>${m.lastUpdatedTaipei || '—'}</strong>
     </div>
   `;
+
+  // 若有偵測到暫時無法連線的院所，清楚列出並說明系統已啟動自動降級保護
+  const existingHealedBox = document.getElementById('crawlerHealedListBox');
+  if (existingHealedBox) existingHealedBox.remove();
+  if (lh?.unreachableSamples && lh.unreachableSamples.length > 0) {
+    const box = document.createElement('div');
+    box.id = 'crawlerHealedListBox';
+    box.className = 'healed-list-box';
+    box.innerHTML = `
+      <h4>⚠️ 本次巡檢偵測到連線異常並已自動保護的醫院</h4>
+      <ul>
+        ${lh.unreachableSamples.map((s) => `<li><strong>${s.name}</strong>（${s.reason}）→ ${s.action}</li>`).join('')}
+      </ul>
+    `;
+    el.crawlerStatsGrid.insertAdjacentElement('afterend', box);
+  }
 
   el.crawlerLogTableBody.innerHTML = '';
   if (!state.scrapeLogs || state.scrapeLogs.length === 0) {

@@ -1,10 +1,10 @@
 {
   "exactByName": {
-    "國立臺灣大學醫學院附設醫院": { "websiteUrl": "https://www.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/webadministration/" },
-    "國立臺灣大學醫學院附設醫院兒童醫院": { "websiteUrl": "https://www.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/webadministration/" },
-    "國立臺灣大學醫學院附設醫院癌醫中心分院": { "websiteUrl": "https://www.ntucc.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/webadministration/" },
-    "國立臺灣大學醫學院附設醫院北護分院": { "websiteUrl": "https://www.bh.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/webadministration/" },
-    "國立臺灣大學醫學院附設醫院金山分院": { "websiteUrl": "https://www.js.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/webadministration/" },
+    "國立臺灣大學醫學院附設醫院": { "websiteUrl": "https://www.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=T0" },
+    "國立臺灣大學醫學院附設醫院兒童醫院": { "websiteUrl": "https://www.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=T0" },
+    "國立臺灣大學醫學院附設醫院癌醫中心分院": { "websiteUrl": "https://www.ntucc.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=C0" },
+    "國立臺灣大學醫學院附設醫院北護分院": { "websiteUrl": "https://www.bh.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=B0" },
+    "國立臺灣大學醫學院附設醫院金山分院": { "websiteUrl": "https://www.js.ntuh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=J0" },
     "國立臺灣大學醫學院附設醫院新竹臺大分院新竹醫院": { "websiteUrl": "https://www.hch.gov.tw/", "registrationUrl": "https://www.hch.gov.tw/?aid=101" },
     "國立臺灣大學醫學院附設醫院新竹臺大分院生醫醫院": { "websiteUrl": "https://www.hch.gov.tw/", "registrationUrl": "https://www.hch.gov.tw/?aid=101" },
     "國立臺灣大學醫學院附設醫院雲林分院": { "websiteUrl": "https://www.ylh.gov.tw/", "registrationUrl": "https://reg.ntuh.gov.tw/WebReg/WebReg/BranchIndex?vHospCode=Y0" },

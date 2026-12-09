@@ -1,5 +1,83 @@
 [
   {
+    "runAt": "2026-12-09T14:24:06.385Z",
+    "runAtTaipei": "2026/12/09 22:24:06",
+    "totalHospitals": 805,
+    "onlineCount": 805,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 335,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 252,
+      "healthyCount": 217,
+      "protectedCount": 23,
+      "brokenUrlCount": 12,
+      "autoHealedCount": 33,
+      "unreachableSamples": [
+        {
+          "name": "新光醫療財團法人新光吳火獅紀念醫院",
+          "reason": "連線逾時",
+          "action": "已自動切換至醫院官網首頁"
+        },
+        {
+          "name": "埔基醫療財團法人埔里基督教醫院",
+          "reason": "無法連線 (TypeError)",
+          "action": "已自動切換至醫院官網首頁"
+        },
+        {
+          "name": "新北市立聯合醫院（三重院區）",
+          "reason": "無法連線 (ENOTFOUND)",
+          "action": "已自動切換至醫院官網首頁"
+        },
+        {
+          "name": "新北市立聯合醫院（板橋院區）",
+          "reason": "無法連線 (ENOTFOUND)",
+          "action": "已自動切換至醫院官網首頁"
+        },
+        {
+          "name": "李綜合醫療社團法人大甲李綜合醫院",
+          "reason": "連線逾時",
+          "action": "暫時切換至健保署專頁（建議電話掛號）"
+        },
+        {
+          "name": "臺北榮民總醫院員山分院",
+          "reason": "連線逾時",
+          "action": "暫時切換至健保署專頁（建議電話掛號）"
+        },
+        {
+          "name": "臺北榮民總醫院蘇澳分院",
+          "reason": "連線逾時",
+          "action": "暫時切換至健保署專頁（建議電話掛號）"
+        },
+        {
+          "name": "佛教慈濟醫療財團法人玉里慈濟醫院",
+          "reason": "HTTP 404",
+          "action": "已自動切換至醫院官網首頁"
+        },
+        {
+          "name": "大千綜合醫院",
+          "reason": "無法連線 (ERR_SSL_DH_KEY_TOO_SMALL)",
+          "action": "暫時切換至健保署專頁（建議電話掛號）"
+        },
+        {
+          "name": "連江縣立醫院",
+          "reason": "連線逾時",
+          "action": "已自動切換至醫院官網首頁"
+        },
+        {
+          "name": "佛教慈濟醫療財團法人關山慈濟醫院",
+          "reason": "HTTP 404",
+          "action": "已自動切換至醫院官網首頁"
+        }
+      ]
+    },
+    "durationMs": 27435,
+    "trigger": "local-nhia-sync"
+  },
+  {
     "runAt": "2026-12-09T14:16:33.766Z",
     "runAtTaipei": "2026/12/09 22:16:33",
     "totalHospitals": 805,

@@ -2063,6 +2063,36 @@ body.high-contrast .feature-chip.is-active {
   white-space: nowrap;
 }
 
+.crawler-pill.is-warn {
+  background: #fff4dd;
+  color: #9a5500;
+  border: 1px solid #f2cf8d;
+}
+
+.healed-list-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff9eb;
+  border: 1.5px solid #f2cf8d;
+  font-size: 0.86rem;
+}
+
+.healed-list-box h4 {
+  margin: 0 0 8px;
+  color: #8f4f00;
+}
+
+.healed-list-box ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #5c4409;
+}
+
+.healed-list-box li + li {
+  margin-top: 4px;
+}
+
 .hospital-name {
   margin: 0 0 6px;
   font-size: 1.2rem;

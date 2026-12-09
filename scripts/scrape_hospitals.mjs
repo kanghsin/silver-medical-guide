@@ -624,15 +624,17 @@ async function fetchNhiaCsv(rId) {
   }
 }
 
-async function checkUrlHealth(url) {
+async function probeOnce(url, timeoutMs = 7500) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7500);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       redirect: 'follow',
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'zh-TW,zh;q=0.9'
       }
     });
     if (res.status >= 200 && res.status < 400) {
@@ -642,30 +644,39 @@ async function checkUrlHealth(url) {
         const m = snippet.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
         const title = m ? m[1].replace(/\s+/g, ' ').trim() : '';
         if (/404|not found|找不到網頁|查無此頁/i.test(title)) {
-          return { state: 'broken', status: 404, note: `頁面顯示不存在 (${title.slice(0, 24)})` };
+          return { state: 'broken', status: 404, note: `頁面不存在 (${title.slice(0, 24)})` };
         }
       }
       return { state: 'ok', status: res.status, note: '連線正常' };
     }
-    // 政府或醫院網站常對雲端機器人回傳 403/428 防火牆保護，於一般瀏覽器仍可正常開啟
+    // 403 / 428 表示主機正常運作但對爬蟲進行 WAF 防護（瀏覽器通常可正常開啟）
     if (res.status === 403 || res.status === 428) {
-      return { state: 'protected', status: res.status, note: '院所防火牆保護（瀏覽器可開啟）' };
+      return { state: 'protected', status: res.status, note: '院所防火牆保護（瀏覽器可開）' };
     }
     return { state: 'broken', status: res.status, note: `HTTP ${res.status}` };
   } catch (err) {
     const code = err?.cause?.code || err?.name || 'ERR';
-    // 僅 DNS 查無網域視為失效；逾時或政府中繼憑證列為防火牆保護
-    if (code === 'ENOTFOUND' || code === 'EAI_NONAME') {
-      return { state: 'broken', status: null, note: `網域無法解析 (${code})` };
+    // 僅政府中繼憑證鏈異常（Node 未內建 GPKI 根憑證）列為 protected；逾時／中斷／DNS 失敗一律嚴格判定為 broken
+    if (code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' || code === 'CERT_HAS_EXPIRED' || code === 'ERR_TLS_CERT_ALTNAME_INVALID') {
+      return { state: 'protected', status: null, note: `憑證鏈受限（瀏覽器可開）` };
     }
-    return { state: 'protected', status: null, note: `連線受限 (${code})` };
+    return { state: 'broken', status: null, note: code === 'AbortError' ? '連線逾時' : `無法連線 (${code})` };
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function checkUrlHealth(url) {
+  const first = await probeOnce(url, 7000);
+  if (first.state !== 'broken') return first;
+  // 若首次逾時或中斷，自動重試一次（9 秒）避免偶發網路抖動誤報
+  if (/逾時|ECONNRESET|ETIMEDOUT|UND_ERR/.test(first.note)) {
+    return probeOnce(url, 9000);
+  }
+  return first;
+}
+
 async function verifyAndHealAllLinks(hospitals) {
-  // 收集所有非健保署固定頁面的獨立官網與掛號連結，進行並發連線健康檢查
   const uniqueUrls = new Set();
   for (const h of hospitals) {
     if (h.registrationUrl && !h.registrationUrl.includes('info.nhi.gov.tw')) {
@@ -699,27 +710,40 @@ async function verifyAndHealAllLinks(hospitals) {
     else brokenUrlCount++;
   }
 
-  // 自動修復機制：若掛號子頁失效(404/ENOTFOUND)，自動切換回可開啟的醫院官網首頁或健保署官方專頁
+  // 三層自動修復保護：掛號頁異常 → 改連可開的醫院官網首頁；若連官網也異常 → 標記警示並改連健保署官方專頁
   let autoHealedCount = 0;
+  const unreachableSamples = [];
+
   for (const h of hospitals) {
     if (h.registrationUrl && results.has(h.registrationUrl)) {
       const regRes = results.get(h.registrationUrl);
       if (regRes.state === 'broken') {
+        const origReg = h.registrationUrl;
         const webRes = h.websiteUrl ? results.get(h.websiteUrl) : null;
-        if (h.websiteUrl && h.websiteUrl !== h.registrationUrl && webRes && webRes.state !== 'broken') {
+        if (h.websiteUrl && h.websiteUrl !== origReg && webRes && webRes.state !== 'broken') {
           h.registrationUrl = h.websiteUrl;
           h.urlType = 'official_home';
           h.crawler.linkStatus = 'auto_fallback_home';
-          h.crawler.statusLabel = '已自動切換至醫院官網首頁（原掛號子頁異動）';
+          h.crawler.originalRegUrl = origReg;
+          h.crawler.failReason = regRes.note;
+          h.crawler.statusLabel = `已自動改連官網首頁（原掛號頁：${regRes.note}）`;
           autoHealedCount++;
+          if (h.level !== '衛生所' && unreachableSamples.length < 15) {
+            unreachableSamples.push({ name: h.name, reason: regRes.note, action: '已自動切換至醫院官網首頁' });
+          }
         } else {
           h.registrationUrl = h.nhiDetailUrl;
           h.websiteUrl = h.nhiDetailUrl;
           h.hasDirectRegUrl = false;
           h.urlType = 'nhi_official';
-          h.crawler.linkStatus = 'auto_fallback_nhi';
-          h.crawler.statusLabel = '已自動切換至健保署官方專頁';
+          h.crawler.linkStatus = 'unreachable';
+          h.crawler.originalRegUrl = origReg;
+          h.crawler.failReason = regRes.note;
+          h.crawler.statusLabel = `官網目前無法連線（${regRes.note}），已切換健保署專頁`;
           autoHealedCount++;
+          if (h.level !== '衛生所' && unreachableSamples.length < 15) {
+            unreachableSamples.push({ name: h.name, reason: regRes.note, action: '暫時切換至健保署專頁（建議電話掛號）' });
+          }
         }
       } else {
         h.crawler.linkStatus = regRes.state;
@@ -741,7 +765,8 @@ async function verifyAndHealAllLinks(hospitals) {
     healthyCount,
     protectedCount,
     brokenUrlCount,
-    autoHealedCount
+    autoHealedCount,
+    unreachableSamples
   };
 }
 
