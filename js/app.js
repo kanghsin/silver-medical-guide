@@ -1076,15 +1076,14 @@ function bindEvents() {
     }
   });
 
-  // 右下角回到最上方小圓圈按鈕
-  const updateBackToTopVisibility = () => {
+  // 右下角回到最上方小圓圈按鈕（常駐顯示，捲動後加強立體感）
+  const updateBackToTopStyle = () => {
     if (!el.backToTopBtn) return;
-    const shouldShow = window.scrollY > 180;
-    el.backToTopBtn.classList.toggle('is-visible', shouldShow);
+    el.backToTopBtn.classList.toggle('is-scrolled', window.scrollY > 120);
   };
 
-  window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
-  updateBackToTopVisibility();
+  window.addEventListener('scroll', updateBackToTopStyle, { passive: true });
+  updateBackToTopStyle();
 
   if (el.backToTopBtn) {
     el.backToTopBtn.addEventListener('click', () => {
