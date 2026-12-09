@@ -1,5 +1,19 @@
 [
   {
+    "runAt": "2026-12-09T13:47:05.256Z",
+    "runAtTaipei": "2026/12/09 21:47:05",
+    "totalHospitals": 805,
+    "onlineCount": 805,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 335,
+      "衛生所": 347
+    },
+    "durationMs": 2031,
+    "trigger": "local-nhia-sync"
+  },
+  {
     "runAt": "2026-12-09T13:39:46.465Z",
     "runAtTaipei": "2026/12/09 21:39:46",
     "totalHospitals": 805,

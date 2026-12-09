@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=12" />
+  <link rel="stylesheet" href="css/styles.css?v=13" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -382,11 +382,16 @@
                   </div>
                 </div>
                 <div class="geo-bar-actions">
+                  <div id="geoScopePills" class="geo-scope-pills" hidden role="group" aria-label="定位推薦範圍">
+                    <button type="button" class="geo-scope-btn is-active" data-geo-scope="adjacent">所在區＋相鄰區</button>
+                    <button type="button" class="geo-scope-btn" data-geo-scope="5km">5 公里內</button>
+                    <button type="button" class="geo-scope-btn" data-geo-scope="10km">10 公里內</button>
+                  </div>
                   <button type="button" id="locateNearestBtn" class="btn btn-primary btn-sm">
                     📍 定位推薦最近醫院
                   </button>
                   <button type="button" id="clearGeoBtn" class="btn btn-ghost btn-sm" hidden>
-                    ✕ 取消定位排序
+                    ✕ 取消定位
                   </button>
                 </div>
               </div>
@@ -707,6 +712,6 @@
     })();
   </script>
 
-  <script type="module" src="js/app.js?v=12"></script>
+  <script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>

@@ -1763,6 +1763,37 @@ body.high-contrast .geo-bar-info strong {
   flex-wrap: wrap;
 }
 
+.geo-scope-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.geo-scope-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.geo-scope-btn.is-active {
+  background: var(--brand-primary);
+  color: #ffffff;
+}
+
+body.high-contrast .geo-scope-btn.is-active {
+  background: #ffd60a;
+  color: #000000;
+}
+
 .distance-pill {
   display: inline-flex;
   align-items: center;

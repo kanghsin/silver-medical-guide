@@ -209,6 +209,48 @@ function getChoroplethClass(count) {
 
 let cachedAtlas = null;
 
+function collectArcIds(geom) {
+  const ids = new Set();
+  const addRings = (rings) => {
+    for (const ring of rings) {
+      for (const idx of ring) {
+        ids.add(idx < 0 ? ~idx : idx);
+      }
+    }
+  };
+  if (geom.type === 'Polygon') addRings(geom.arcs);
+  if (geom.type === 'MultiPolygon') {
+    for (const poly of geom.arcs) addRings(poly);
+  }
+  return ids;
+}
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    const intersect = ((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygons(lon, lat, polygons) {
+  for (const poly of polygons) {
+    if (!poly[0] || !pointInRing(lon, lat, poly[0])) continue;
+    let inHole = false;
+    for (let h = 1; h < poly.length; h++) {
+      if (pointInRing(lon, lat, poly[h])) {
+        inHole = true;
+        break;
+      }
+    }
+    if (!inHole) return true;
+  }
+  return false;
+}
+
 export async function loadTaiwanAtlas() {
   if (cachedAtlas) return cachedAtlas;
   const res = await fetch('./data/geo/towns-10t.json');
@@ -226,16 +268,74 @@ export async function loadTaiwanAtlas() {
   });
 
   const townsByCounty = {};
+  const allTowns = [];
+  const arcToTownKeys = new Map();
+
   for (const g of topo.objects.towns.geometries) {
     const county = normalizeCounty(g.properties.COUNTYNAME);
     const town = String(g.properties.TOWNNAME || '').trim();
+    const key = `${county}-${town}`;
     const rawPolys = geometryToPolygons(g, decodedArcs);
     const polygons = filterRemoteIslets(county, rawPolys);
+    const entry = { county, town, key, polygons };
+
     if (!townsByCounty[county]) townsByCounty[county] = [];
-    townsByCounty[county].push({ county, town, polygons });
+    townsByCounty[county].push(entry);
+    allTowns.push(entry);
+
+    // 記錄每條 TopoJSON 邊界弧段所屬行政區，精準推導「地理相鄰行政區」
+    const arcIds = collectArcIds(g);
+    for (const aid of arcIds) {
+      if (!arcToTownKeys.has(aid)) arcToTownKeys.set(aid, new Set());
+      arcToTownKeys.get(aid).add(key);
+    }
   }
 
-  cachedAtlas = { counties, townsByCounty };
+  // 建立 368 行政區精準相鄰表（支援跨縣市相鄰，例如 新北市新店區 ↔ 臺北市文山區）
+  const adjacency = new Map();
+  for (const keysSet of arcToTownKeys.values()) {
+    if (keysSet.size < 2) continue;
+    const arr = Array.from(keysSet);
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = i + 1; j < arr.length; j++) {
+        if (!adjacency.has(arr[i])) adjacency.set(arr[i], new Set());
+        if (!adjacency.has(arr[j])) adjacency.set(arr[j], new Set());
+        adjacency.get(arr[i]).add(arr[j]);
+        adjacency.get(arr[j]).add(arr[i]);
+      }
+    }
+  }
+
+  function findTownByCoords(lat, lng) {
+    // 1. 精準多邊形內點判定（Point-in-Polygon）
+    for (const t of allTowns) {
+      if (pointInPolygons(lng, lat, t.polygons)) {
+        return { county: t.county, town: t.town, key: t.key };
+      }
+    }
+    // 2. 若落在河道／海岸線邊緣，退回找最接近的行政區
+    let best = null;
+    let bestDist = Infinity;
+    for (const t of allTowns) {
+      const outer = t.polygons[0]?.[0];
+      if (!outer || outer.length === 0) continue;
+      const cx = outer.reduce((s, p) => s + p[0], 0) / outer.length;
+      const cy = outer.reduce((s, p) => s + p[1], 0) / outer.length;
+      const d2 = (cx - lng) ** 2 + (cy - lat) ** 2;
+      if (d2 < bestDist) {
+        bestDist = d2;
+        best = { county: t.county, town: t.town, key: t.key };
+      }
+    }
+    return best;
+  }
+
+  function getAdjacentTownKeys(key) {
+    const neighbors = adjacency.get(key) || new Set();
+    return new Set([key, ...neighbors]);
+  }
+
+  cachedAtlas = { counties, townsByCounty, adjacency, findTownByCoords, getAdjacentTownKeys };
   return cachedAtlas;
 }
 
