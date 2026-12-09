@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=7" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -665,6 +665,27 @@
     <span class="top-text">頂端</span>
   </button>
 
-  <script type="module" src="js/app.js?v=7"></script>
+  <!-- 防卡死保護：確保任何情況下略過按鈕皆可用，且動畫不會永久遮擋主頁 -->
+  <script>
+    (function () {
+      var dismiss = function () {
+        var s = document.getElementById('splashScreen');
+        if (s) {
+          s.classList.add('phase-exit');
+          s.style.display = 'none';
+        }
+        document.body.classList.remove('splash-active');
+      };
+      var skip = document.getElementById('skipSplashBtn');
+      if (skip) skip.addEventListener('click', dismiss);
+      setTimeout(function () {
+        var pct = document.getElementById('splashPercent');
+        if (pct && pct.textContent === '0%') dismiss();
+      }, 2200);
+      setTimeout(dismiss, 5500);
+    })();
+  </script>
+
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
