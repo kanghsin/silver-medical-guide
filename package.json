@@ -1,0 +1,17 @@
+{
+  "name": "silver-medical-guide",
+  "version": "1.0.0",
+  "description": "銀齡醫路通 — 全台銀髮友善醫院查詢、互動台灣地圖、AI 症狀科別評估與每 6 小時自動爬蟲更新系統",
+  "type": "module",
+  "scripts": {
+    "scrape": "node scripts/scrape_hospitals.mjs"
+  },
+  "keywords": [
+    "silver-economy",
+    "elderly-care",
+    "taiwan-hospitals",
+    "accessibility",
+    "ai-triage"
+  ],
+  "license": "MIT"
+}

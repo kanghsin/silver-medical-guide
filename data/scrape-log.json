@@ -1,0 +1,11 @@
+[
+  {
+    "runAt": "2026-12-09T12:06:01.717Z",
+    "runAtTaipei": "2026/12/09 20:06:01",
+    "totalHospitals": 58,
+    "onlineCount": 0,
+    "protectedCount": 0,
+    "durationMs": 24,
+    "trigger": "local"
+  }
+]

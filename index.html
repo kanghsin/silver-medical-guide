@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>銀齡醫路通｜全台銀髮友善醫院地圖、AI 症狀評估與官方掛號導航</title>
+  <meta name="description" content="專為銀髮族與照護家屬設計的全台醫院導航網站：支援 AI 症狀科別評估、台灣 22 縣市互動地圖、公私立與醫學中心／區域／地區醫院篩選、官方網路掛號直連，並透過自動化爬蟲每 6 小時定期更新。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="font-normal">
+  <!-- 跳至主內容（無障礙設計） -->
+  <a href="#ai-triage-section" class="skip-link">跳至 AI 症狀評估</a>
+
+  <!-- 頂部高齡友善工具列與導覽列 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-wrap">
+        <a href="#" class="brand-link" aria-label="銀齡醫路通 首頁">
+          <span class="brand-icon" aria-hidden="true">🏥</span>
+          <div>
+            <div class="brand-title">銀齡醫路通</div>
+            <div class="brand-sub">全台銀髮友善醫院查詢 × AI 症狀導診</div>
+          </div>
+        </a>
+      </div>
+
+      <nav class="header-nav" aria-label="主導覽">
+        <a href="#ai-triage-section" class="nav-link">AI 症狀評估</a>
+        <a href="#hospital-explorer" class="nav-link">全台醫院地圖</a>
+        <button type="button" id="openCrawlerModalBtn" class="nav-link nav-status-btn" title="查看每 6 小時自動爬蟲更新紀錄">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>每 6 小時自動更新</span>
+        </button>
+      </nav>
+
+      <!-- 高齡友善輔助工具 -->
+      <div class="a11y-toolbar" role="group" aria-label="高齡友善顯示調整">
+        <span class="a11y-label">字體</span>
+        <button type="button" class="a11y-btn is-active" data-font="normal" aria-pressed="true">標準</button>
+        <button type="button" class="a11y-btn" data-font="large" aria-pressed="false">放大</button>
+        <button type="button" class="a11y-btn" data-font="xlarge" aria-pressed="false">特大</button>
+        <button type="button" id="contrastToggleBtn" class="a11y-btn contrast-btn" aria-pressed="false">
+          高對比
+        </button>
+        <button type="button" id="stopSpeechBtn" class="a11y-btn speech-stop-btn" hidden>
+          ⏹ 停止朗讀
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 第一區（最前方）：AI 症狀科別評估 -->
+    <section id="ai-triage-section" class="hero-section">
+      <div class="container">
+        <div class="hero-intro">
+          <div class="live-meta-pill" id="liveMetaPill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="liveMetaText">正在載入全台 22 縣市醫院最新爬蟲資料…</span>
+          </div>
+          <h1 class="hero-title">哪裡不舒服？先讓 <span class="highlight-text">AI 症狀評估</span> 幫您找對科別</h1>
+          <p class="hero-desc">
+            不知道該掛哪一科？點選下方常見銀髮症狀，或直接輸入／說出您的不適，系統會建議最合適的看診科別，並一鍵帶您找到住家附近有開診的醫院與官方掛號網頁。
+          </p>
+        </div>
+
+        <div class="triage-card">
+          <div class="triage-step-header">
+            <span class="step-badge">步驟 1</span>
+            <h2>選擇目前不適的部位或常見症狀（可複選）</h2>
+          </div>
+
+          <!-- 症狀部位分類標籤 -->
+          <div id="symptomCategoryTabs" class="category-tabs" role="tablist" aria-label="症狀部位分類"></div>
+
+          <!-- 常見銀髮症狀大按鈕 -->
+          <div id="symptomChipsContainer" class="symptom-chips" role="group" aria-label="常見症狀選項"></div>
+
+          <!-- 自由文字 + 語音輸入 -->
+          <div class="free-text-area">
+            <label for="symptomInput" class="input-label">
+              <span class="step-badge">步驟 2</span>
+              補充描述症狀（選填，例如：這三天走路膝蓋會痛、半夜常起床上廁所）
+            </label>
+            <div class="input-row">
+              <textarea
+                id="symptomInput"
+                rows="2"
+                placeholder="可直接打字，或點右側「語音輸入」用說的…"
+              ></textarea>
+              <button type="button" id="voiceInputBtn" class="btn btn-outline voice-btn" title="使用麥克風語音輸入症狀">
+                🎙️ 語音輸入
+              </button>
+            </div>
+            <div id="selectedSummaryBar" class="selected-summary-bar" hidden>
+              <span>已選擇症狀：</span>
+              <div id="selectedTagsList" class="selected-tags-list"></div>
+            </div>
+          </div>
+
+          <!-- 執行評估按鈕 -->
+          <div class="triage-actions">
+            <button type="button" id="evaluateBtn" class="btn btn-primary btn-lg">
+              ✨ 開始 AI 科別評估
+            </button>
+            <button type="button" id="clearTriageBtn" class="btn btn-ghost">
+              清除重填
+            </button>
+          </div>
+
+          <!-- AI 評估結果區（動態展開） -->
+          <div id="triageResultBox" class="triage-result" hidden aria-live="polite">
+            <div id="emergencyBanner" class="emergency-banner" hidden role="alert">
+              <div class="emergency-icon" aria-hidden="true">🚨</div>
+              <div>
+                <strong>偵測到緊急警訊症狀！</strong>
+                <p>若長輩目前有劇烈胸痛、呼吸困難、單側手腳無力、口齒不清或意識模糊等狀況，請勿等待門診，<strong>請立即撥打 119 或前往最近醫院急診室！</strong></p>
+              </div>
+              <a href="tel:119" class="btn btn-danger">📞 立即撥打 119</a>
+            </div>
+
+            <div class="result-main-grid">
+              <div class="result-primary">
+                <div class="result-kicker">
+                  <span>AI 優先建議看診科別</span>
+                  <span id="resultConfidence" class="confidence-pill">高度相符</span>
+                </div>
+                <div class="result-dept-row">
+                  <h3 id="resultPrimaryDept" class="result-dept-name">高齡醫學科</h3>
+                  <button type="button" id="speakResultBtn" class="btn btn-outline btn-sm">
+                    🔊 語音唸出建議
+                  </button>
+                </div>
+                <p id="resultReasoning" class="result-reasoning"></p>
+                <p id="resultDeptSummary" class="result-dept-summary"></p>
+
+                <div id="secondaryDeptsWrap" class="secondary-depts" hidden>
+                  <span class="secondary-label">其他可參考科別（點擊可切換篩選）：</span>
+                  <div id="secondaryDeptsList" class="secondary-pills"></div>
+                </div>
+              </div>
+
+              <div class="result-advice-panel">
+                <div class="advice-block">
+                  <h4>🏥 分級醫療就醫建議</h4>
+                  <p id="resultLevelAdvice"></p>
+                </div>
+                <div class="advice-block">
+                  <h4>📋 看診前準備小叮嚀</h4>
+                  <ul id="resultPrepTips" class="prep-list"></ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="result-cta-bar">
+              <button type="button" id="applyDeptToMapBtn" class="btn btn-accent btn-lg">
+                🗺️ 立即篩選全台有開「<span id="ctaDeptName">高齡醫學科</span>」的醫院
+              </button>
+            </div>
+          </div>
+
+          <div class="disclaimer-box">
+            <strong>⚠️ 醫療免責聲明：</strong>
+            本 AI 症狀評估系統僅供就醫掛號科別參考，<strong>不構成正式醫療診斷或治療依據</strong>。若症狀持續惡化或出現危及生命之急症，請立即撥打 119 或就近急診就醫。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第二區：全台醫院互動地圖與多條件篩選 -->
+    <section id="hospital-explorer" class="explorer-section">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <h2>全台醫院互動地圖與科別查詢</h2>
+            <p>點選左側台灣地圖縣市（或下方分區按鈕），即可依公私立、醫院等級、科別與銀髮友善服務篩選，並直連官方掛號網頁。</p>
+          </div>
+          <div class="crawler-mini-card">
+            <div>
+              <span class="mini-label">資料同步頻率</span>
+              <strong>每 6 小時自動爬蟲更新</strong>
+            </div>
+            <div class="mini-divider" aria-hidden="true"></div>
+            <div>
+              <span class="mini-label">最新更新時間</span>
+              <strong id="lastUpdatedBadge">載入中…</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="explorer-layout">
+          <!-- 左欄：互動台灣地圖 + 縣市快選 -->
+          <aside class="map-panel" aria-label="台灣地區選擇">
+            <div class="map-panel-header">
+              <div>
+                <h3>點選台灣地圖選擇縣市</h3>
+                <p id="selectedCountyStatus" class="county-status">目前檢視：<strong>全台灣 22 縣市</strong></p>
+              </div>
+              <button type="button" id="resetCountyBtn" class="btn btn-outline btn-sm" hidden>
+                顯示全台
+              </button>
+            </div>
+
+            <div class="map-stage" id="taiwanMapContainer"></div>
+
+            <div class="map-legend">
+              <span><i class="legend-dot dot-default"></i>有收錄醫院</span>
+              <span><i class="legend-dot dot-selected"></i>目前已選取縣市</span>
+            </div>
+
+            <!-- 雙軌設計：長輩友善縣市大按鈕 -->
+            <div class="quick-region-box">
+              <div class="quick-region-title">或直接點選縣市按鈕（手機／長輩好操作）：</div>
+              <div id="regionButtonsContainer" class="region-groups"></div>
+            </div>
+          </aside>
+
+          <!-- 右欄：多條件篩選器 + 醫院卡片列表 -->
+          <div class="results-panel">
+            <div class="filter-card" aria-label="醫院篩選條件">
+              <div class="filter-row-grid">
+                <!-- 公私立篩選 -->
+                <div class="filter-group">
+                  <span class="filter-label">公私立醫院</span>
+                  <div class="segmented-control" id="ownershipFilter" role="group" aria-label="公私立篩選">
+                    <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
+                    <button type="button" class="seg-btn" data-value="公立" aria-pressed="false">公立醫院</button>
+                    <button type="button" class="seg-btn" data-value="私立" aria-pressed="false">私立醫院</button>
+                  </div>
+                </div>
+
+                <!-- 醫療院所類型 -->
+                <div class="filter-group">
+                  <span class="filter-label">醫療院所評鑑類型</span>
+                  <div class="segmented-control" id="levelFilter" role="group" aria-label="醫療院所類型篩選">
+                    <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
+                    <button type="button" class="seg-btn" data-value="醫學中心" aria-pressed="false">醫學中心</button>
+                    <button type="button" class="seg-btn" data-value="區域醫院" aria-pressed="false">區域醫院</button>
+                    <button type="button" class="seg-btn" data-value="地區醫院" aria-pressed="false">地區醫院</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-row-grid second-row">
+                <!-- 科別篩選 -->
+                <div class="filter-group">
+                  <label for="departmentSelect" class="filter-label">
+                    看診科別篩選
+                    <span id="aiAppliedBadge" class="ai-applied-badge" hidden>AI 評估套用中</span>
+                  </label>
+                  <select id="departmentSelect" class="select-control">
+                    <option value="全部">全部科別（不限）</option>
+                  </select>
+                </div>
+
+                <!-- 關鍵字搜尋 -->
+                <div class="filter-group">
+                  <label for="searchKeywordInput" class="filter-label">搜尋醫院名稱、地址或科系</label>
+                  <input
+                    type="search"
+                    id="searchKeywordInput"
+                    class="text-control"
+                    placeholder="例如：臺大、長庚、榮總、高齡…"
+                  />
+                </div>
+              </div>
+
+              <!-- 銀髮友善設施篩選 -->
+              <div class="filter-group senior-filter-group">
+                <span class="filter-label">銀髮友善服務篩選（可複選）</span>
+                <div id="seniorFeatureFilters" class="feature-chips" role="group" aria-label="銀髮友善特色篩選"></div>
+              </div>
+            </div>
+
+            <!-- 篩選統計與重設 -->
+            <div class="results-toolbar">
+              <div id="resultsCountText" class="results-count">正在載入醫院清單…</div>
+              <button type="button" id="resetAllFiltersBtn" class="btn btn-ghost btn-sm" hidden>
+                ↺ 重設全部篩選條件
+              </button>
+            </div>
+
+            <!-- 醫院卡片列表 -->
+            <div id="hospitalListContainer" class="hospital-grid" aria-live="polite"></div>
+
+            <!-- 查無結果提示 -->
+            <div id="emptyStateBox" class="empty-state" hidden>
+              <div class="empty-icon" aria-hidden="true">🔍</div>
+              <h3>目前條件下沒有符合的醫院</h3>
+              <p>建議放寬「醫療院所類型」或取消部分銀髮特色勾選，或點下方按鈕查看該地區所有醫院。</p>
+              <button type="button" id="emptyResetBtn" class="btn btn-primary">顯示所有醫院</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第三區：銀髮就醫與分級醫療小百科 -->
+    <section class="guide-section">
+      <div class="container">
+        <h2 class="guide-title">銀髮族安心就醫小幫手</h2>
+        <div class="guide-grid">
+          <article class="guide-card">
+            <div class="guide-icon" aria-hidden="true">🏥</div>
+            <h3>看懂台灣分級醫療</h3>
+            <ul>
+              <li><strong>地區醫院：</strong>離家近、掛號費省、等待時間短，最適合慢性病領藥、復健與常見不適初診。</li>
+              <li><strong>區域醫院：</strong>專科與檢查設備齊全，適合需要進階影像檢查或高齡整合門診。</li>
+              <li><strong>醫學中心：</strong>專精急重症、罕見疾病與大型手術，建議由下層院所轉診更省時省荷包。</li>
+            </ul>
+          </article>
+          <article class="guide-card">
+            <div class="guide-icon" aria-hidden="true">💊</div>
+            <h3>善用「高齡整合門診」</h3>
+            <p>許多長輩同時有三高、退化性關節炎與失眠，看三四科容易拿到重複藥品。選擇標有「高齡整合門診」的醫院，一次掛號就能整合用藥、評估跌倒風險與營養狀況。</p>
+          </article>
+          <article class="guide-card">
+            <div class="guide-icon" aria-hidden="true">📞</div>
+            <h3>常用銀髮與緊急專線</h3>
+            <div class="hotline-list">
+              <a href="tel:119" class="hotline-item urgent"><strong>119</strong> <span>緊急醫療救護</span></a>
+              <a href="tel:1966" class="hotline-item"><strong>1966</strong> <span>衛福部長照服務專線</span></a>
+              <a href="tel:165" class="hotline-item"><strong>165</strong> <span>反詐騙諮詢專線</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>銀齡醫路通 — 全台銀髮友善醫院導航平台</strong>
+        <p>本網站為銀髮產業課程專題作品，整合全台 22 縣市代表性醫院資訊、AI 症狀科別評估與 GitHub Actions 每 6 小時自動爬蟲排程。</p>
+      </div>
+      <div class="footer-links">
+        <button type="button" id="footerCrawlerBtn" class="btn btn-outline btn-sm">查看每 6 小時爬蟲紀錄</button>
+        <a href="https://github.com/kanghsin/silver-medical-guide" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">GitHub 原始碼 ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 醫院詳細資訊 Modal -->
+  <div id="hospitalModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalHospitalName">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <div id="modalBadges" class="card-badges"></div>
+          <h2 id="modalHospitalName" class="modal-title">醫院名稱</h2>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="hospitalModal" aria-label="關閉視窗">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-info-grid">
+          <div class="info-item">
+            <span class="info-label">📍 醫院地址</span>
+            <p id="modalAddress"></p>
+          </div>
+          <div class="info-item">
+            <span class="info-label">📞 總機與語音掛號專線</span>
+            <p id="modalPhones"></p>
+          </div>
+          <div class="info-item full-width">
+            <span class="info-label">🚌 長輩交通與無障礙指引</span>
+            <p id="modalTransit"></p>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>✨ 銀髮友善服務</h3>
+          <div id="modalSeniorFeatures" class="feature-badges-list"></div>
+        </div>
+
+        <div class="modal-section">
+          <div class="dept-section-header">
+            <h3>🩺 開設科系清單（點擊科別可看就診說明）</h3>
+          </div>
+          <div id="modalDepartments" class="modal-dept-list"></div>
+          <div id="modalDeptDetailBox" class="dept-detail-box" hidden></div>
+        </div>
+
+        <div class="modal-crawler-bar" id="modalCrawlerInfo"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="modalSpeakBtn" class="btn btn-outline">🔊 語音唸出醫院資訊</button>
+        <div class="modal-cta-group">
+          <a id="modalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📍 Google 導航</a>
+          <a id="modalWebsiteLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">🏛️ 醫院官網 ↗</a>
+          <a id="modalRegLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-lg">🌐 前往官方網路掛號 ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 每 6 小時自動爬蟲狀態 Modal -->
+  <div id="crawlerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="crawlerModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-level-regional">GitHub Actions 自動排程</span>
+          <h2 id="crawlerModalTitle" class="modal-title">每 6 小時爬蟲更新狀態與紀錄</h2>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="crawlerModal" aria-label="關閉視窗">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="crawler-stats-grid" id="crawlerStatsGrid"></div>
+        <div class="crawler-explain">
+          <h4>⚙️ 自動更新機制說明</h4>
+          <p>
+            本專案透過 <code>.github/workflows/update-hospitals.yml</code> 設定 <code>cron: '0 */6 * * *'</code>，
+            於每日台北時間 <strong>02:00、08:00、14:00、20:00</strong> 自動啟動 <code>scripts/scrape_hospitals.mjs</code> 爬蟲腳本，
+            檢測全台 22 縣市醫院官方掛號網頁的即時連線狀態、回應碼與頁面資訊，並自動更新回 <code>data/hospitals.json</code>。
+          </p>
+        </div>
+
+        <div class="modal-section">
+          <h3>🕒 最近爬蟲執行紀錄</h3>
+          <div class="log-table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th>執行時間（台北時間）</th>
+                  <th>檢測院所數</th>
+                  <th>直接連線正常</th>
+                  <th>耗時</th>
+                  <th>觸發來源</th>
+                </tr>
+              </thead>
+              <tbody id="crawlerLogTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <a href="https://github.com/kanghsin/silver-medical-guide/actions" target="_blank" rel="noopener noreferrer" class="btn btn-outline">前往 GitHub Actions 查看即時排程 ↗</a>
+        <button type="button" class="btn btn-primary" data-close-modal="crawlerModal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
