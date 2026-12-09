@@ -707,10 +707,20 @@ body.high-contrast .live-meta-pill {
 
 .home-stat-item {
   background: var(--bg-surface);
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
-  padding: 14px 16px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 14px;
   box-shadow: var(--shadow-sm);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.home-stat-item:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand-primary);
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(43, 125, 233, 0.18);
 }
 
 .home-stat-item strong {
@@ -722,9 +732,28 @@ body.high-contrast .live-meta-pill {
 }
 
 .home-stat-item span {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  display: block;
+  margin-top: 3px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stat-click-hint {
+  display: inline-block;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+  background: var(--brand-primary-light);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+body.high-contrast .stat-click-hint {
+  color: #ffd60a;
+  background: #2b2608;
 }
 
 /* 安心就醫小幫手（首頁下半部） */
@@ -1913,6 +1942,288 @@ body.high-contrast .senior-tag {
 .empty-icon {
   font-size: 2.5rem;
   margin-bottom: 8px;
+}
+
+/* ==================== 分頁四：專屬類別統計與院所清單頁 ==================== */
+.stats-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.stats-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.stats-cat-btn {
+  padding: 10px 18px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.stats-cat-btn:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary-dark);
+}
+
+.stats-cat-btn.is-active {
+  background: linear-gradient(135deg, #3b8ef3 0%, #2574d8 100%);
+  color: #ffffff;
+  border-color: #1d64c7;
+  box-shadow: 0 4px 14px rgba(43, 125, 233, 0.28);
+}
+
+body.high-contrast .stats-cat-btn.is-active {
+  background: #ffd60a;
+  color: #000000;
+}
+
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-card span {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.kpi-card strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--brand-primary);
+  line-height: 1.2;
+}
+
+.kpi-card small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.stats-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.stats-chart-card {
+  background: var(--bg-surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.chart-card-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.bar-chart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.county-bars-scroll {
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #9bc0e6 #edf5fe;
+}
+
+.bar-row-btn {
+  display: grid;
+  grid-template-columns: 74px 1fr 78px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.bar-row-btn:hover {
+  border-color: var(--brand-primary);
+  background: var(--bg-soft);
+}
+
+.bar-row-btn.is-active {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary-light);
+  font-weight: 800;
+}
+
+.bar-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bar-track {
+  height: 14px;
+  border-radius: 999px;
+  background: #dfecf9;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #60b3fa 0%, #2574d8 100%);
+  min-width: 4px;
+}
+
+.bar-val {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--brand-primary-dark);
+  text-align: right;
+  white-space: nowrap;
+}
+
+body.high-contrast .bar-val {
+  color: var(--brand-primary);
+}
+
+.stats-list-card {
+  background: var(--bg-surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.stats-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.stats-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.stats-select {
+  width: auto;
+  min-width: 140px;
+}
+
+.stats-owner-seg {
+  min-width: 220px;
+}
+
+.stats-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.stats-list-count {
+  font-weight: 800;
+  color: var(--brand-primary-dark);
+  white-space: nowrap;
+}
+
+body.high-contrast .stats-list-count {
+  color: var(--brand-primary);
+}
+
+.stats-table-wrap {
+  overflow-x: auto;
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.stats-table th {
+  background: var(--bg-soft);
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.stats-table tbody tr:hover {
+  background: var(--bg-tint);
+}
+
+.stats-hosp-title {
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.stats-hosp-addr {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.stats-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 /* Footer */

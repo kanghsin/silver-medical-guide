@@ -38,7 +38,15 @@ const state = {
   departmentFromAI: false,
   seniorFeatures: new Set(),
   keyword: '',
-  displayLimit: PAGE_SIZE
+  displayLimit: PAGE_SIZE,
+
+  // 專屬類別統計頁狀態
+  statsCategory: '全部', // '全部' | '醫學中心' | '區域醫院' | '地區醫院' | '衛生所'
+  statsRegion: '全部',
+  statsCounty: '全部',
+  statsOwnership: '全部',
+  statsKeyword: '',
+  statsDisplayLimit: 30
 };
 
 const el = {
@@ -134,12 +142,32 @@ const el = {
 
   contrastToggleBtn: document.getElementById('contrastToggleBtn'),
   stopSpeechBtn: document.getElementById('stopSpeechBtn'),
-  backToTopBtn: document.getElementById('backToTopBtn')
+  backToTopBtn: document.getElementById('backToTopBtn'),
+
+  // 專屬類別統計頁
+  statsBackHomeBtn: document.getElementById('statsBackHomeBtn'),
+  statsGoMapBtn: document.getElementById('statsGoMapBtn'),
+  statsPageTitle: document.getElementById('statsPageTitle'),
+  statsPageDesc: document.getElementById('statsPageDesc'),
+  statsCategoryTabs: document.getElementById('statsCategoryTabs'),
+  statsKpiGrid: document.getElementById('statsKpiGrid'),
+  statsRegionBars: document.getElementById('statsRegionBars'),
+  statsCountyBars: document.getElementById('statsCountyBars'),
+  statsClearRegionBtn: document.getElementById('statsClearRegionBtn'),
+  statsClearCountyBtn: document.getElementById('statsClearCountyBtn'),
+  statsCountySelect: document.getElementById('statsCountySelect'),
+  statsOwnershipFilter: document.getElementById('statsOwnershipFilter'),
+  statsSearchInput: document.getElementById('statsSearchInput'),
+  statsListCount: document.getElementById('statsListCount'),
+  statsTableBody: document.getElementById('statsTableBody'),
+  statsPaginationBar: document.getElementById('statsPaginationBar'),
+  statsLoadMoreBtn: document.getElementById('statsLoadMoreBtn'),
+  statsShowAllBtn: document.getElementById('statsShowAllBtn')
 };
 
-/* ---------- 三大分頁切換（首頁 / AI 症狀評估 / 全台醫院地圖） ---------- */
+/* ---------- 分頁切換（首頁 / AI 症狀評估 / 全台醫院地圖 / 類別統計頁） ---------- */
 function switchTab(tabName, { updateHash = true, scrollToTop = true } = {}) {
-  const validTabs = ['home', 'triage', 'explorer'];
+  const validTabs = ['home', 'triage', 'explorer', 'stats'];
   const next = validTabs.includes(tabName) ? tabName : 'home';
   state.activeTab = next;
 
@@ -251,6 +279,9 @@ async function loadData() {
     populateDepartmentSelect();
     renderSeniorFeatureFilters();
     updateExplorerView();
+    if (state.activeTab === 'stats') {
+      renderStatsPage();
+    }
   } catch (err) {
     console.error('載入資料失敗：', err);
     el.liveMetaText.textContent = '醫院或地圖資料載入失敗，請重新整理頁面。';
@@ -925,6 +956,244 @@ function closeModal(modalId) {
   document.body.style.overflow = '';
 }
 
+/* ---------- 專屬類別統計與清單頁（從首頁數據卡點擊進入） ---------- */
+const STATS_CATEGORY_COPY = {
+  '全部': {
+    title: '全台灣醫療院所總覽與統計清單',
+    desc: '完整統整衛福部健保署全台灣營業中醫學中心、區域醫院、地區醫院與在地公立衛生所之分布與名冊。'
+  },
+  '醫學中心': {
+    title: '全台灣「醫學中心」統計與完整清單',
+    desc: '專精急重症、罕見疾病、高階檢驗與大型手術，全台灣共 29 間評鑑合格醫學中心。'
+  },
+  '區域醫院': {
+    title: '全台灣「區域醫院」統計與完整清單',
+    desc: '專科與影像檢查設備齊全，常設有高齡整合門診與失智共照中心，適合長輩進階檢查與跨科整合照護。'
+  },
+  '地區醫院': {
+    title: '全台灣「地區醫院」統計與完整清單',
+    desc: '離家近、部分負擔省、候診時間短，是長輩日常慢性病回診、復健物理治療與初診最便利的好鄰居。'
+  },
+  '衛生所': {
+    title: '全台灣「在地公立衛生所」統計與完整清單',
+    desc: '深入全台 22 縣市各鄉鎮市區，提供長輩在地慢性病處方箋、公費疫苗接種、成人健檢與長照轉介服務。'
+  }
+};
+
+let lastStatsFiltered = [];
+
+function openStatsPage(category = '全部') {
+  state.statsCategory = category;
+  state.statsRegion = '全部';
+  state.statsCounty = '全部';
+  state.statsOwnership = '全部';
+  state.statsKeyword = '';
+  state.statsDisplayLimit = 30;
+
+  if (el.statsSearchInput) el.statsSearchInput.value = '';
+  if (el.statsOwnershipFilter) {
+    el.statsOwnershipFilter.querySelectorAll('.seg-btn').forEach((b) => {
+      const active = b.dataset.value === '全部';
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  renderStatsPage();
+  switchTab('stats');
+}
+
+function renderStatsPage() {
+  const cat = state.statsCategory;
+  const copy = STATS_CATEGORY_COPY[cat] || STATS_CATEGORY_COPY['全部'];
+  el.statsPageTitle.textContent = copy.title;
+  el.statsPageDesc.textContent = copy.desc;
+
+  // 切換類別按鈕高亮
+  el.statsCategoryTabs.querySelectorAll('.stats-cat-btn').forEach((btn) => {
+    const active = btn.dataset.statsTab === cat;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  // 依類別取出該類別全部院所
+  const catList = cat === '全部'
+    ? state.hospitals
+    : state.hospitals.filter((h) => h.level === cat);
+
+  const total = catList.length;
+  const publicCount = catList.filter((h) => h.ownership === '公立').length;
+  const privateCount = catList.filter((h) => h.ownership === '私立').length;
+  const publicPct = total > 0 ? Math.round((publicCount / total) * 100) : 0;
+  const privatePct = total > 0 ? Math.round((privateCount / total) * 100) : 0;
+  const countySet = new Set(catList.map((h) => h.county));
+  const townSet = new Set(catList.map((h) => `${h.county}-${h.town}`));
+
+  // 4 張核心 KPI 統計卡
+  el.statsKpiGrid.innerHTML = `
+    <div class="kpi-card">
+      <span>${cat === '全部' ? '全台收錄總數' : `${cat}總家數`}</span>
+      <strong>${total} 間</strong>
+      <small>資料來源：衛福部健保署開放資料</small>
+    </div>
+    <div class="kpi-card">
+      <span>公立院所數</span>
+      <strong>${publicCount} 間</strong>
+      <small>佔此類別 ${publicPct}%</small>
+    </div>
+    <div class="kpi-card">
+      <span>私立院所數</span>
+      <strong>${privateCount} 間</strong>
+      <small>佔此類別 ${privatePct}%</small>
+    </div>
+    <div class="kpi-card">
+      <span>地理涵蓋範圍</span>
+      <strong>${countySet.size} 縣市</strong>
+      <small>遍布 ${townSet.size} 個鄉鎮市區</small>
+    </div>
+  `;
+
+  // 五大分區統計長條圖
+  const regionOrder = ['北區', '中區', '南區', '東區', '離島'];
+  const regionCounts = {};
+  regionOrder.forEach((r) => { regionCounts[r] = 0; });
+  catList.forEach((h) => {
+    regionCounts[h.region] = (regionCounts[h.region] || 0) + 1;
+  });
+  const maxRegion = Math.max(...Object.values(regionCounts), 1);
+
+  el.statsClearRegionBtn.hidden = state.statsRegion === '全部';
+  el.statsRegionBars.innerHTML = '';
+  regionOrder.forEach((reg) => {
+    const cnt = regionCounts[reg] || 0;
+    const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+    const widthPct = Math.round((cnt / maxRegion) * 100);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `bar-row-btn${state.statsRegion === reg ? ' is-active' : ''}`;
+    btn.innerHTML = `
+      <span class="bar-label">${reg}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${widthPct}%"></span></span>
+      <span class="bar-val">${cnt}間 (${pct}%)</span>
+    `;
+    btn.addEventListener('click', () => {
+      state.statsRegion = state.statsRegion === reg ? '全部' : reg;
+      state.statsCounty = '全部';
+      state.statsDisplayLimit = 30;
+      renderStatsPage();
+    });
+    el.statsRegionBars.appendChild(btn);
+  });
+
+  // 各縣市排行長條圖（依家數由高到低）
+  const countyCounts = {};
+  catList.forEach((h) => {
+    countyCounts[h.county] = (countyCounts[h.county] || 0) + 1;
+  });
+  const sortedCounties = Object.entries(countyCounts).sort((a, b) => b[1] - a[1]);
+  const maxCounty = sortedCounties.length > 0 ? sortedCounties[0][1] : 1;
+
+  el.statsClearCountyBtn.hidden = state.statsCounty === '全部';
+  el.statsCountyBars.innerHTML = '';
+  sortedCounties.forEach(([county, cnt]) => {
+    const widthPct = Math.round((cnt / maxCounty) * 100);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `bar-row-btn${state.statsCounty === county ? ' is-active' : ''}`;
+    btn.innerHTML = `
+      <span class="bar-label">${county}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${widthPct}%"></span></span>
+      <span class="bar-val">${cnt} 間</span>
+    `;
+    btn.addEventListener('click', () => {
+      state.statsCounty = state.statsCounty === county ? '全部' : county;
+      state.statsRegion = '全部';
+      state.statsDisplayLimit = 30;
+      renderStatsPage();
+    });
+    el.statsCountyBars.appendChild(btn);
+  });
+
+  // 縣市下拉選單同步
+  el.statsCountySelect.innerHTML = '<option value="全部">全部縣市</option>';
+  sortedCounties.forEach(([county, cnt]) => {
+    const opt = document.createElement('option');
+    opt.value = county;
+    opt.textContent = `${county} (${cnt}間)`;
+    el.statsCountySelect.appendChild(opt);
+  });
+  el.statsCountySelect.value = state.statsCounty;
+
+  // 篩選下方清單表格
+  const filtered = catList.filter((h) => {
+    if (state.statsRegion !== '全部' && h.region !== state.statsRegion) return false;
+    if (state.statsCounty !== '全部' && h.county !== state.statsCounty) return false;
+    if (state.statsOwnership !== '全部' && h.ownership !== state.statsOwnership) return false;
+    if (state.statsKeyword) {
+      const kw = state.statsKeyword.toLowerCase();
+      const hay = `${h.name} ${h.county} ${h.town} ${h.address}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  lastStatsFiltered = filtered;
+  renderStatsTable(filtered);
+}
+
+function renderStatsTable(list) {
+  const scopeLabel = [
+    state.statsRegion !== '全部' ? state.statsRegion : '',
+    state.statsCounty !== '全部' ? state.statsCounty : '',
+    state.statsOwnership !== '全部' ? state.statsOwnership : ''
+  ].filter(Boolean).join('・');
+
+  el.statsListCount.textContent = scopeLabel
+    ? `目前篩選（${scopeLabel}）：共 ${list.length} 間`
+    : `共 ${list.length} 間符合院所`;
+
+  el.statsTableBody.innerHTML = '';
+  if (list.length === 0) {
+    el.statsTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;">目前篩選條件下沒有符合的院所</td></tr>';
+    el.statsPaginationBar.hidden = true;
+    return;
+  }
+
+  const slice = list.slice(0, state.statsDisplayLimit);
+  slice.forEach((h, idx) => {
+    const tr = document.createElement('tr');
+    const cleanPhone = String(h.registrationPhone || '').replace(/[^0-9]/g, '');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td>
+        <div class="stats-hosp-title">${h.name}</div>
+        <div class="stats-hosp-addr">${h.address}</div>
+      </td>
+      <td><strong>${h.county}</strong><br /><small>${h.town || ''}</small></td>
+      <td>
+        <span class="badge ${getLevelBadgeClass(h.level)}">${h.level}</span>
+        <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.level === '衛生所' ? '公立機關' : `${h.ownership}醫院`}</span>
+      </td>
+      <td><a href="tel:${cleanPhone}">${h.registrationPhone}</a></td>
+      <td>
+        <div class="stats-row-actions">
+          <button type="button" class="btn btn-outline btn-sm stats-detail-btn">科系詳情</button>
+          <a href="${h.registrationUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">掛號官網 ↗</a>
+        </div>
+      </td>
+    `;
+    tr.querySelector('.stats-detail-btn').addEventListener('click', () => openHospitalModal(h));
+    el.statsTableBody.appendChild(tr);
+  });
+
+  if (list.length > state.statsDisplayLimit) {
+    el.statsPaginationBar.hidden = false;
+    el.statsLoadMoreBtn.textContent = `載入更多清單（已顯示 ${slice.length} / ${list.length} 間）`;
+  } else {
+    el.statsPaginationBar.hidden = true;
+  }
+}
+
 /* ---------- 綁定互動事件 ---------- */
 function bindEvents() {
   // 主分頁切換按鈕
@@ -939,6 +1208,100 @@ function bindEvents() {
       switchTab(node.dataset.tabTrigger);
     });
   });
+
+  // 首頁 5 張統計數據卡 → 跳轉專屬類別統計與清單頁
+  document.querySelectorAll('[data-stats-category]').forEach((card) => {
+    card.addEventListener('click', () => openStatsPage(card.dataset.statsCategory));
+  });
+
+  // 類別統計頁互動事件
+  if (el.statsBackHomeBtn) {
+    el.statsBackHomeBtn.addEventListener('click', () => switchTab('home'));
+  }
+
+  if (el.statsGoMapBtn) {
+    el.statsGoMapBtn.addEventListener('click', () => {
+      state.level = state.statsCategory;
+      state.selectedCounty = state.statsCounty !== '全部' ? state.statsCounty : null;
+      state.selectedTown = null;
+      state.displayLimit = PAGE_SIZE;
+      el.levelFilter.querySelectorAll('.seg-btn').forEach((b) => {
+        const active = b.dataset.value === state.level;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      updateExplorerView();
+      switchTab('explorer');
+    });
+  }
+
+  if (el.statsCategoryTabs) {
+    el.statsCategoryTabs.querySelectorAll('.stats-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => openStatsPage(btn.dataset.statsTab));
+    });
+  }
+
+  if (el.statsClearRegionBtn) {
+    el.statsClearRegionBtn.addEventListener('click', () => {
+      state.statsRegion = '全部';
+      state.statsDisplayLimit = 30;
+      renderStatsPage();
+    });
+  }
+
+  if (el.statsClearCountyBtn) {
+    el.statsClearCountyBtn.addEventListener('click', () => {
+      state.statsCounty = '全部';
+      state.statsDisplayLimit = 30;
+      renderStatsPage();
+    });
+  }
+
+  if (el.statsCountySelect) {
+    el.statsCountySelect.addEventListener('change', (e) => {
+      state.statsCounty = e.target.value;
+      state.statsRegion = '全部';
+      state.statsDisplayLimit = 30;
+      renderStatsPage();
+    });
+  }
+
+  if (el.statsOwnershipFilter) {
+    el.statsOwnershipFilter.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.statsOwnership = btn.dataset.value;
+        state.statsDisplayLimit = 30;
+        el.statsOwnershipFilter.querySelectorAll('.seg-btn').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderStatsPage();
+      });
+    });
+  }
+
+  if (el.statsSearchInput) {
+    el.statsSearchInput.addEventListener('input', (e) => {
+      state.statsKeyword = e.target.value.trim();
+      state.statsDisplayLimit = 30;
+      renderStatsPage();
+    });
+  }
+
+  if (el.statsLoadMoreBtn) {
+    el.statsLoadMoreBtn.addEventListener('click', () => {
+      state.statsDisplayLimit += 30;
+      renderStatsTable(lastStatsFiltered);
+    });
+  }
+
+  if (el.statsShowAllBtn) {
+    el.statsShowAllBtn.addEventListener('click', () => {
+      state.statsDisplayLimit = lastStatsFiltered.length;
+      renderStatsTable(lastStatsFiltered);
+    });
+  }
 
   // URL Hash 切換同步
   window.addEventListener('hashchange', () => {

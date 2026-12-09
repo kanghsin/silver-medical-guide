@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -118,26 +118,31 @@
           </div>
 
           <div class="home-stats-bar" id="homeStatsBar">
-            <div class="home-stat-item">
+            <button type="button" class="home-stat-item" data-stats-category="全部">
               <strong id="statTotalHosp">—</strong>
               <span>全台醫療院所總數</span>
-            </div>
-            <div class="home-stat-item">
+              <em class="stat-click-hint">查看統計清單 →</em>
+            </button>
+            <button type="button" class="home-stat-item" data-stats-category="醫學中心">
               <strong id="statCenterCount">—</strong>
               <span>醫學中心</span>
-            </div>
-            <div class="home-stat-item">
+              <em class="stat-click-hint">查看統計清單 →</em>
+            </button>
+            <button type="button" class="home-stat-item" data-stats-category="區域醫院">
               <strong id="statRegionalCount">—</strong>
               <span>區域醫院</span>
-            </div>
-            <div class="home-stat-item">
+              <em class="stat-click-hint">查看統計清單 →</em>
+            </button>
+            <button type="button" class="home-stat-item" data-stats-category="地區醫院">
               <strong id="statDistrictCount">—</strong>
               <span>地區醫院</span>
-            </div>
-            <div class="home-stat-item">
+              <em class="stat-click-hint">查看統計清單 →</em>
+            </button>
+            <button type="button" class="home-stat-item" data-stats-category="衛生所">
               <strong id="statHealthCenterCount">—</strong>
               <span>在地公立衛生所</span>
-            </div>
+              <em class="stat-click-hint">查看統計清單 →</em>
+            </button>
           </div>
         </div>
       </div>
@@ -432,6 +437,98 @@
         </div>
       </div>
     </section>
+    <!-- ==================== 分頁四（從首頁數據卡進入）：專屬類別統計與院所清單頁 ==================== -->
+    <section id="panel-stats" class="tab-panel" role="region" aria-labelledby="statsPageTitle" hidden>
+      <div class="page-section">
+        <div class="container">
+          <div class="stats-top-nav">
+            <button type="button" id="statsBackHomeBtn" class="btn btn-outline btn-sm">⬅️ 返回首頁</button>
+            <button type="button" id="statsGoMapBtn" class="btn btn-primary btn-sm">🗺️ 在全台地圖中查看此類別 →</button>
+          </div>
+
+          <div class="page-header-block">
+            <span class="section-tag">衛福部健保署即時統計</span>
+            <h1 id="statsPageTitle">全台醫療院所統計與完整清單</h1>
+            <p id="statsPageDesc">檢視該類別在全台灣各分區、各縣市的分布統計與完整院所名冊，點擊分布圖可直接篩選清單。</p>
+          </div>
+
+          <!-- 5 大類別快速切換列 -->
+          <div id="statsCategoryTabs" class="stats-cat-tabs" role="tablist" aria-label="切換統計類別">
+            <button type="button" class="stats-cat-btn is-active" data-stats-tab="全部">全部院所</button>
+            <button type="button" class="stats-cat-btn" data-stats-tab="醫學中心">醫學中心</button>
+            <button type="button" class="stats-cat-btn" data-stats-tab="區域醫院">區域醫院</button>
+            <button type="button" class="stats-cat-btn" data-stats-tab="地區醫院">地區醫院</button>
+            <button type="button" class="stats-cat-btn" data-stats-tab="衛生所">在地公立衛生所</button>
+          </div>
+
+          <!-- 該類別核心摘要 4 指標 -->
+          <div class="stats-kpi-grid" id="statsKpiGrid"></div>
+
+          <!-- 分區與縣市分布統計圖表 -->
+          <div class="stats-charts-grid">
+            <div class="stats-chart-card">
+              <div class="chart-card-head">
+                <h3>📊 五大分區分布統計（點擊分區可篩選）</h3>
+                <button type="button" id="statsClearRegionBtn" class="text-clear-btn" hidden>顯示全部分區</button>
+              </div>
+              <div id="statsRegionBars" class="bar-chart-list"></div>
+            </div>
+
+            <div class="stats-chart-card">
+              <div class="chart-card-head">
+                <h3>🏙️ 各縣市院所家數排行（點擊縣市可篩選）</h3>
+                <button type="button" id="statsClearCountyBtn" class="text-clear-btn" hidden>顯示全部縣市</button>
+              </div>
+              <div id="statsCountyBars" class="bar-chart-list county-bars-scroll"></div>
+            </div>
+          </div>
+
+          <!-- 該類別完整統計清單篩選與列表 -->
+          <div class="stats-list-card">
+            <div class="stats-list-toolbar">
+              <div class="stats-filter-controls">
+                <select id="statsCountySelect" class="select-control stats-select" aria-label="依縣市篩選統計清單">
+                  <option value="全部">全部縣市</option>
+                </select>
+                <div class="segmented-control stats-owner-seg" id="statsOwnershipFilter" role="group" aria-label="統計清單公私立篩選">
+                  <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
+                  <button type="button" class="seg-btn" data-value="公立" aria-pressed="false">公立</button>
+                  <button type="button" class="seg-btn" data-value="私立" aria-pressed="false">私立</button>
+                </div>
+                <input
+                  type="search"
+                  id="statsSearchInput"
+                  class="text-control stats-search"
+                  placeholder="搜尋此類別院所名稱、行政區或地址…"
+                />
+              </div>
+              <div id="statsListCount" class="stats-list-count">共 0 筆</div>
+            </div>
+
+            <div class="stats-table-wrap">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>醫療院所名稱</th>
+                    <th>縣市／行政區</th>
+                    <th>公私立與層級</th>
+                    <th>聯絡電話</th>
+                    <th>快速操作</th>
+                  </tr>
+                </thead>
+                <tbody id="statsTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="statsPaginationBar" class="pagination-bar" hidden>
+              <button type="button" id="statsLoadMoreBtn" class="btn btn-outline">載入更多清單</button>
+              <button type="button" id="statsShowAllBtn" class="btn btn-ghost btn-sm">一次顯示全部</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -559,6 +656,6 @@
     <span class="top-text">頂端</span>
   </button>
 
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>
