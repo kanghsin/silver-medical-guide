@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=14';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=15';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=14';
+} from './triage-engine.js?v=15';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -1022,6 +1022,13 @@ function getLevelBadgeClass(level) {
 
 let lastFilteredList = [];
 
+function getOfficialLinkLabel(h) {
+  if (h.urlType === 'direct_reg') return '🌐 前往官方網路掛號 ↗';
+  if (h.urlType === 'official_home') return '🏛️ 前往醫院官網首頁 ↗';
+  if (h.urlType === 'health_bureau') return '🏛️ 前往縣市衛生局官網 ↗';
+  return '🏥 健保署官方院所頁 ↗';
+}
+
 function renderHospitalCards(list) {
   lastFilteredList = list;
   el.hospitalListContainer.innerHTML = '';
@@ -1046,7 +1053,7 @@ function renderHospitalCards(list) {
     const previewDepts = sortedDepts.slice(0, 8);
     const remainCount = Math.max(sortedDepts.length - previewDepts.length, 0);
 
-    const regBtnLabel = h.hasDirectRegUrl ? '🌐 前往官方網路掛號 ↗' : '🔍 查詢官方掛號網頁 ↗';
+    const regBtnLabel = getOfficialLinkLabel(h);
     const distanceBadgeHtml =
       h._distanceKm != null
         ? `<span class="distance-pill" title="與目前位置之估算距離">📍 ${formatDistanceLabel(h._distanceKm)}</span>`
@@ -1164,8 +1171,8 @@ function openHospitalModal(h) {
     ? `https://www.google.com/maps/dir/?api=1&origin=${state.userLocation.lat},${state.userLocation.lng}&destination=${encodeURIComponent(`${h.name} ${h.address}`)}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.name} ${h.address}`)}`;
   el.modalWebsiteLink.href = h.websiteUrl || h.nhiDetailUrl;
-  el.modalRegLink.href = h.registrationUrl;
-  el.modalRegLink.textContent = h.hasDirectRegUrl ? '🌐 前往官方網路掛號 ↗' : '🔍 搜尋官方網路掛號 ↗';
+  el.modalRegLink.href = h.registrationUrl || h.websiteUrl || h.nhiDetailUrl;
+  el.modalRegLink.textContent = getOfficialLinkLabel(h);
 
   el.hospitalModal.hidden = false;
   document.body.style.overflow = 'hidden';
@@ -1448,7 +1455,7 @@ function renderStatsTable(list) {
       <td>
         <div class="stats-row-actions">
           <button type="button" class="btn btn-outline btn-sm stats-detail-btn">科系詳情</button>
-          <a href="${h.registrationUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">掛號官網 ↗</a>
+          <a href="${h.registrationUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">${h.urlType === 'direct_reg' ? '官方掛號 ↗' : h.urlType === 'nhi_official' ? '健保官方頁 ↗' : '官方網站 ↗'}</a>
         </div>
       </td>
     `;

@@ -16,6 +16,7 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 const SEED_PATH = path.join(ROOT_DIR, 'data', 'hospitals-seed.json');
+const OFFICIAL_URLS_PATH = path.join(ROOT_DIR, 'data', 'official-urls.json');
 const GEO_PATH = path.join(ROOT_DIR, 'data', 'geo', 'towns-10t.json');
 const OUTPUT_PATH = path.join(ROOT_DIR, 'data', 'hospitals.json');
 const LOG_PATH = path.join(ROOT_DIR, 'data', 'scrape-log.json');
@@ -630,7 +631,53 @@ async function main() {
   const seedRaw = await fs.readFile(SEED_PATH, 'utf8');
   const seedData = JSON.parse(seedRaw);
   const seedHospitals = seedData.hospitals || [];
+  const officialUrls = JSON.parse(await fs.readFile(OFFICIAL_URLS_PATH, 'utf8'));
   const { countyTownMap, townCentroids } = await loadCountyTownGeo();
+
+  const resolveOfficialLinks = (name, county, seed, nhiDetailUrl) => {
+    const exact = officialUrls.exactByName?.[name];
+    if (exact) {
+      const isSameAsHome = exact.registrationUrl === exact.websiteUrl;
+      return {
+        websiteUrl: exact.websiteUrl,
+        registrationUrl: exact.registrationUrl,
+        hasDirectRegUrl: true,
+        urlType: isSameAsHome ? 'official_home' : 'direct_reg'
+      };
+    }
+
+    for (const rule of officialUrls.patternRules || []) {
+      if (rule.matchCounty && rule.matchCounty !== county) continue;
+      if (name.includes(rule.match)) {
+        const isSameAsHome = rule.registrationUrl === rule.websiteUrl;
+        return {
+          websiteUrl: rule.websiteUrl,
+          registrationUrl: rule.registrationUrl,
+          hasDirectRegUrl: true,
+          urlType: isSameAsHome ? 'official_home' : 'direct_reg'
+        };
+      }
+    }
+
+    if (seed?.registrationUrl || seed?.websiteUrl) {
+      const reg = seed.registrationUrl || seed.websiteUrl;
+      const web = seed.websiteUrl || seed.registrationUrl;
+      return {
+        websiteUrl: web,
+        registrationUrl: reg,
+        hasDirectRegUrl: true,
+        urlType: reg === web ? 'official_home' : 'direct_reg'
+      };
+    }
+
+    // 絕不使用 Google 搜尋！無獨立掛號頁之小型地區醫院，直接導向衛福部健保署官方院所專頁
+    return {
+      websiteUrl: nhiDetailUrl,
+      registrationUrl: nhiDetailUrl,
+      hasDirectRegUrl: false,
+      urlType: 'nhi_official'
+    };
+  };
 
   const resolveCoords = (name, county, town) => {
     if (EXACT_HOSPITAL_COORDS[name]) return EXACT_HOSPITAL_COORDS[name];
@@ -695,7 +742,7 @@ async function main() {
         const seniorFeatures = buildSeniorFeatures(row['服務項目'], departments, ds.level, seed);
 
         const nhiDetailUrl = `https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=${encodeURIComponent(code)}`;
-        const fallbackRegSearch = `https://www.google.com/search?q=${encodeURIComponent(`${name} 網路掛號`)}`;
+        const links = resolveOfficialLinks(name, county, seed, nhiDetailUrl);
 
         // 若為健保署合併多院區之大型聯醫，展開為各真實分院院區，方便長輩依各行政區查詢！
         const branches = MULTI_BRANCH_EXPANSIONS[name];
@@ -724,6 +771,7 @@ async function main() {
               websiteUrl: br.websiteUrl,
               registrationUrl: br.registrationUrl,
               hasDirectRegUrl: true,
+              urlType: 'direct_reg',
               nhiDetailUrl,
               departments,
               seniorFeatures: Array.from(new Set([...seniorFeatures, '高齡整合門診', '無障礙友善'])),
@@ -757,9 +805,10 @@ async function main() {
           address,
           phone: phone || seed?.phone || '請洽醫院總機',
           registrationPhone: seed?.registrationPhone || phone || '請洽醫院總機',
-          websiteUrl: seed?.websiteUrl || nhiDetailUrl,
-          registrationUrl: seed?.registrationUrl || fallbackRegSearch,
-          hasDirectRegUrl: Boolean(seed?.registrationUrl),
+          websiteUrl: links.websiteUrl,
+          registrationUrl: links.registrationUrl,
+          hasDirectRegUrl: links.hasDirectRegUrl,
+          urlType: links.urlType,
           nhiDetailUrl,
           departments,
           seniorFeatures,
@@ -768,7 +817,7 @@ async function main() {
             `位於${county}${town}，建議就醫前可先致電 ${phone || '院所總機'} 確認無障礙入口與門診報到時間。`,
           crawler: {
             status: 'online',
-            statusLabel: seed?.registrationUrl ? '官方掛號直連・健保署已同步' : '健保署開放資料已同步',
+            statusLabel: links.hasDirectRegUrl ? '官方網站直連・健保署已同步' : '健保署官方院所頁已同步',
             source: `NHIA ${ds.rId}`,
             checkedAt: startedAt.toISOString()
           }
@@ -783,6 +832,7 @@ async function main() {
       const coords = resolveCoords(extra.name, extra.county, extra.town);
       allHospitals.push({
         ...extra,
+        urlType: 'direct_reg',
         lat: coords.lat,
         lng: coords.lng,
         crawler: {
@@ -810,7 +860,7 @@ async function main() {
       const { county, town } = parseCountyAndTown(address, countyTownMap);
       const region = COUNTY_TO_REGION[county] || '北區';
       const nhiDetailUrl = `https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=${encodeURIComponent(code)}`;
-      const regSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${name} 門診時間 掛號`)}`;
+      const bureauUrl = officialUrls.healthBureauByCounty?.[county] || nhiDetailUrl;
 
       const coords = resolveCoords(name, county, town);
       allHospitals.push({
@@ -829,9 +879,10 @@ async function main() {
         address,
         phone,
         registrationPhone: phone,
-        websiteUrl: nhiDetailUrl,
-        registrationUrl: regSearchUrl,
-        hasDirectRegUrl: false,
+        websiteUrl: bureauUrl,
+        registrationUrl: bureauUrl,
+        hasDirectRegUrl: true,
+        urlType: 'health_bureau',
         nhiDetailUrl,
         departments: ['家醫科', '內科', '高齡醫學科'],
         seniorFeatures: ['居家照護服務', '無障礙友善'],
