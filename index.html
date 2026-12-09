@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -330,9 +330,6 @@
                   <h2 id="mapPanelTitle">全台灣 22 縣市標準地圖</h2>
                   <p id="selectedCountyStatus" class="county-status">目前檢視：<strong>全台灣 22 縣市</strong></p>
                 </div>
-                <button type="button" id="backToTaiwanBtn" class="btn btn-outline btn-sm" hidden>
-                  ⬅️ 返回全台地圖
-                </button>
               </div>
 
               <!-- 獨立懸停資訊列：固定於地圖正上方，絕不遮擋台灣地圖 -->
@@ -341,8 +338,20 @@
                 <div id="mapHoverContent">將滑鼠移至地圖縣市查看院所家數，點擊縣市可放大顯示各行政區</div>
               </div>
 
-              <div class="map-stage" id="taiwanMapContainer">
-                <div class="map-loading">正在載入內政部標準台灣地圖…</div>
+              <!-- 政府地圖第二層放大控制列（新北市五股～中永和、臺中市中心、高雄市區專屬） -->
+              <div id="mapSubZoomBar" class="map-subzoom-bar" hidden>
+                <button type="button" id="toggleSubZoomBtn" class="btn btn-primary btn-sm subzoom-toggle-btn">
+                  🔍 開啟第二層放大：都會核心區
+                </button>
+              </div>
+
+              <div class="map-stage">
+                <button type="button" id="backToTaiwanBtn" class="map-corner-back-btn" hidden>
+                  ⬅️ 返回全台地圖
+                </button>
+                <div id="taiwanMapContainer">
+                  <div class="map-loading">正在載入內政部標準台灣地圖…</div>
+                </div>
               </div>
 
               <div class="map-legend">
@@ -656,6 +665,6 @@
     <span class="top-text">頂端</span>
   </button>
 
-  <script type="module" src="js/app.js?v=6"></script>
+  <script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

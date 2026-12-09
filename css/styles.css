@@ -1397,6 +1397,36 @@ body.high-contrast .disclaimer-box {
   border-color: var(--brand-primary);
 }
 
+/* 第二層都會核心區放大控制列 */
+.map-subzoom-bar {
+  margin-bottom: 10px;
+}
+
+.subzoom-toggle-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.92rem;
+  border-radius: 12px;
+}
+
+.subzone-focus-box {
+  fill: rgba(43, 125, 233, 0.08);
+  stroke: #1d64c7;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.subzoom-town-label {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.subzoom-count-label {
+  font-size: 13px;
+  font-weight: 800;
+}
+
 body.high-contrast .map-hover-banner.is-hovering {
   background: #2b2608;
 }
@@ -1407,11 +1437,52 @@ body.high-contrast .map-hover-banner.is-hovering {
 }
 
 .map-stage {
+  position: relative;
   background: linear-gradient(180deg, #eff7ff 0%, #e4f1fe 100%);
   border: 1.5px solid var(--border);
   border-radius: 16px;
   padding: 8px;
   overflow: hidden;
+}
+
+/* 地圖右上角浮動返回按鈕（大字好按、逐層返回） */
+.map-corner-back-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--brand-primary);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--brand-primary-dark);
+  font-size: 0.88rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(37, 116, 216, 0.22);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.map-corner-back-btn:hover {
+  background: var(--brand-primary);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(37, 116, 216, 0.34);
+}
+
+.map-corner-back-btn[hidden] {
+  display: none;
+}
+
+body.high-contrast .map-corner-back-btn {
+  background: #000000;
+  color: #ffd60a;
+  border-color: #ffd60a;
+  box-shadow: none;
 }
 
 body.high-contrast .map-stage {

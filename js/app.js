@@ -1,4 +1,4 @@
-import { REGIONS, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
@@ -32,6 +32,7 @@ const state = {
   // 醫院地圖與篩選狀態
   selectedCounty: null, // null = 全台灣總覽；有值 = 該縣市行政區放大地圖
   selectedTown: null,   // null = 該縣市全區；有值 = 指定鄉鎮市區
+  isSubZoom: false,     // true = 開啟第二層都會核心區放大（如新北五股～中永和 10 區）
   ownership: '全部',
   level: '全部',
   department: '全部',
@@ -98,6 +99,8 @@ const el = {
   backToTaiwanBtn: document.getElementById('backToTaiwanBtn'),
   mapHoverBanner: document.getElementById('mapHoverBanner'),
   mapHoverContent: document.getElementById('mapHoverContent'),
+  mapSubZoomBar: document.getElementById('mapSubZoomBar'),
+  toggleSubZoomBtn: document.getElementById('toggleSubZoomBtn'),
   taiwanMapContainer: document.getElementById('taiwanMapContainer'),
   quickRegionTitle: document.getElementById('quickRegionTitle'),
   regionButtonsContainer: document.getElementById('regionButtonsContainer'),
@@ -562,10 +565,18 @@ function updateHoverBanner(info) {
 function renderQuickAreaButtons(countyCounts, townCounts) {
   el.regionButtonsContainer.innerHTML = '';
 
-  // 縣市放大模式：列出該縣市所有行政區按鈕
+  // 縣市放大模式（含第二層都會核心區放大）
   if (state.selectedCounty && state.atlas?.townsByCounty[state.selectedCounty]) {
-    el.quickRegionTitle.textContent = `${state.selectedCounty} 各行政區快選（括號為符合醫院數）：`;
-    const towns = state.atlas.townsByCounty[state.selectedCounty];
+    const subzoneCfg = METRO_SUBZONES[state.selectedCounty];
+    const activeSubZoom = Boolean(state.isSubZoom && subzoneCfg);
+    const allTowns = state.atlas.townsByCounty[state.selectedCounty];
+    const towns = activeSubZoom
+      ? allTowns.filter((t) => subzoneCfg.towns.includes(t.town))
+      : allTowns;
+
+    el.quickRegionTitle.textContent = activeSubZoom
+      ? `${subzoneCfg.title} 快選（括號為符合院所數）：`
+      : `${state.selectedCounty} 各行政區快選（括號為符合院所數）：`;
     const wrap = document.createElement('div');
     wrap.className = 'region-btn-wrap';
 
@@ -581,7 +592,6 @@ function renderQuickAreaButtons(countyCounts, townCounts) {
     });
     wrap.appendChild(allBtn);
 
-    // 依有醫院優先排序行政區
     const sortedTowns = [...towns].sort((a, b) => {
       const ca = townCounts[a.town] || 0;
       const cb = townCounts[b.town] || 0;
@@ -635,6 +645,7 @@ function renderQuickAreaButtons(countyCounts, townCounts) {
 function handleSelectCounty(county) {
   state.selectedCounty = county;
   state.selectedTown = null;
+  state.isSubZoom = false;
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
 }
@@ -720,26 +731,48 @@ function updateExplorerView() {
     });
   }
 
-  // 更新地圖標題與返回按鈕
+  // 更新地圖標題、返回按鈕與「第二層都會核心區放大」切換列
+  const subzoneCfg = state.selectedCounty ? METRO_SUBZONES[state.selectedCounty] : null;
+  const activeSubZoom = Boolean(state.isSubZoom && subzoneCfg);
+
   if (state.selectedCounty) {
-    el.mapPanelTitle.textContent = `${state.selectedCounty}・各行政區放大地圖`;
+    el.mapPanelTitle.textContent = activeSubZoom
+      ? `${state.selectedCounty}・第二層放大（都會核心區）`
+      : `${state.selectedCounty}・各行政區放大地圖`;
     el.selectedCountyStatus.innerHTML = state.selectedTown
       ? `目前篩選：<strong>${state.selectedCounty} ${state.selectedTown}</strong>`
-      : `目前檢視：<strong>${state.selectedCounty}全區</strong>（點選任一行政區可再細篩）`;
+      : activeSubZoom
+        ? `目前放大：<strong>${subzoneCfg.title}</strong>（點擊區域可精準篩選）`
+        : `目前檢視：<strong>${state.selectedCounty}全區</strong>（點選任一行政區可再細篩）`;
+
+    // 地圖右上角逐層返回鈕
     el.backToTaiwanBtn.hidden = false;
+    el.backToTaiwanBtn.textContent = activeSubZoom
+      ? `⬅️ 返回${state.selectedCounty}全區`
+      : '⬅️ 返回全台地圖';
+
+    // 第一層有都會核心區設定時顯示「開啟第二層放大」鈕；進入第二層時隱藏（直接用右上角返回鍵回上一層）
+    if (subzoneCfg && !activeSubZoom && el.mapSubZoomBar && el.toggleSubZoomBtn) {
+      el.mapSubZoomBar.hidden = false;
+      el.toggleSubZoomBtn.textContent = subzoneCfg.btnText;
+    } else if (el.mapSubZoomBar) {
+      el.mapSubZoomBar.hidden = true;
+    }
   } else {
     el.mapPanelTitle.textContent = '全台灣 22 縣市標準地圖';
     el.selectedCountyStatus.innerHTML = '目前檢視：<strong>全台灣 22 縣市</strong>（點擊縣市可放大）';
     el.backToTaiwanBtn.hidden = true;
+    if (el.mapSubZoomBar) el.mapSubZoomBar.hidden = true;
   }
 
   updateHoverBanner(null);
 
-  // 渲染標準地理 SVG 地圖（全台 或 縣市放大行政區）
+  // 渲染標準地理 SVG 地圖（全台 / 縣市全區 / 第二層都會核心區）
   renderTaiwanGeoMap(el.taiwanMapContainer, {
     atlas: state.atlas,
     selectedCounty: state.selectedCounty,
     selectedTown: state.selectedTown,
+    isSubZoom: activeSubZoom,
     countyCounts,
     townCounts,
     onSelectCounty: handleSelectCounty,
@@ -1361,13 +1394,25 @@ function bindEvents() {
     speakText(msg);
   });
 
-  // 地圖返回全台
+  // 地圖右上角逐層返回：第二層 → 返回縣市全區；第一層 → 返回全台灣地圖
   el.backToTaiwanBtn.addEventListener('click', () => {
-    state.selectedCounty = null;
-    state.selectedTown = null;
+    if (state.isSubZoom) {
+      state.isSubZoom = false;
+    } else {
+      state.selectedCounty = null;
+      state.selectedTown = null;
+    }
     state.displayLimit = PAGE_SIZE;
     updateExplorerView();
   });
+
+  // 切換第二層都會核心區放大（新北市五股～中永和、臺中市中心、高雄市區）
+  if (el.toggleSubZoomBtn) {
+    el.toggleSubZoomBtn.addEventListener('click', () => {
+      state.isSubZoom = true;
+      updateExplorerView();
+    });
+  }
 
   // 公私立篩選
   el.ownershipFilter.querySelectorAll('.seg-btn').forEach((btn) => {
@@ -1428,6 +1473,7 @@ function bindEvents() {
   const resetAll = () => {
     state.selectedCounty = null;
     state.selectedTown = null;
+    state.isSubZoom = false;
     state.ownership = '全部';
     state.level = '全部';
     state.department = '全部';

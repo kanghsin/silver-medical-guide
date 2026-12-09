@@ -11,6 +11,25 @@ export const REGIONS = [
 
 const INSET_COUNTIES = ['連江縣', '金門縣', '澎湖縣'];
 
+// 政府地圖常用之「第二層都會核心區放大」設定（解決山海幅員廣大導致市中心擠壓問題）
+export const METRO_SUBZONES = {
+  '新北市': {
+    title: '新北都會核心區（五股～中永和 10 區）',
+    btnText: '🔍 開啟第二層放大：五股・三重・板橋・中永和 10 區',
+    towns: ['五股區', '泰山區', '蘆洲區', '三重區', '新莊區', '板橋區', '中和區', '永和區', '土城區', '樹林區']
+  },
+  '臺中市': {
+    title: '臺中市中心都會區（8 區）',
+    btnText: '🔍 開啟第二層放大：臺中市中心 8 區（中西南北屯）',
+    towns: ['中區', '東區', '南區', '西區', '北區', '西屯區', '南屯區', '北屯區']
+  },
+  '高雄市': {
+    title: '高雄市中心都會區（12 區）',
+    btnText: '🔍 開啟第二層放大：高雄市區 12 區（左營・三民・苓雅・鳳山）',
+    towns: ['鹽埕區', '鼓山區', '左營區', '楠梓區', '三民區', '新興區', '前金區', '苓雅區', '前鎮區', '旗津區', '小港區', '鳳山區']
+  }
+};
+
 function normalizeCounty(name = '') {
   return String(name).trim().replace(/^台/, '臺');
 }
@@ -224,6 +243,7 @@ export function renderTaiwanGeoMap(container, {
   atlas,
   selectedCounty,
   selectedTown,
+  isSubZoom = false,
   countyCounts,
   townCounts,
   onSelectCounty,
@@ -239,15 +259,25 @@ export function renderTaiwanGeoMap(container, {
   svg.setAttribute('class', 'taiwan-svg');
   svg.setAttribute('role', 'img');
 
-  /* ===== 模式 B：縣市放大地圖（顯示各行政區） ===== */
+  /* ===== 模式 B / C：縣市放大地圖（或第二層都會核心區放大地圖） ===== */
   if (selectedCounty && atlas.townsByCounty[selectedCounty]) {
-    const towns = atlas.townsByCounty[selectedCounty];
-    svg.setAttribute('aria-label', `${selectedCounty} 各行政區放大地圖`);
+    const allCountyTowns = atlas.townsByCounty[selectedCounty];
+    const subzoneCfg = METRO_SUBZONES[selectedCounty];
+    const activeSubZoom = Boolean(isSubZoom && subzoneCfg);
+    const towns = activeSubZoom
+      ? allCountyTowns.filter((t) => subzoneCfg.towns.includes(t.town))
+      : allCountyTowns;
+
+    svg.setAttribute(
+      'aria-label',
+      activeSubZoom ? `${selectedCounty} ${subzoneCfg.title} 第二層放大地圖` : `${selectedCounty} 各行政區放大地圖`
+    );
 
     const bounds = getPolygonsBounds(towns.map((t) => t.polygons));
     const project = createProjector(bounds, { x: 24, y: 24, w: 492, h: 602 });
 
     const shapesGroup = document.createElementNS(ns, 'g');
+    const overlayGroup = document.createElementNS(ns, 'g');
     const labelsGroup = document.createElementNS(ns, 'g');
 
     towns.forEach((t) => {
@@ -288,28 +318,70 @@ export function renderTaiwanGeoMap(container, {
 
       shapesGroup.appendChild(path);
 
-      if (center && (center.w >= 28 || isSelected || (count > 0 && center.w >= 20))) {
+      // 第二層放大時每一個行政區空間都極寬敞，全部直接顯示大字區名＋家數！
+      const shouldShowLabel = activeSubZoom
+        ? Boolean(center)
+        : Boolean(center && (center.w >= 34 || isSelected || (count > 0 && center.w >= 26)));
+
+      if (shouldShowLabel) {
         const text = document.createElementNS(ns, 'text');
         text.setAttribute('x', center.x.toFixed(1));
         text.setAttribute('y', (center.y + 4).toFixed(1));
         text.setAttribute('text-anchor', 'middle');
-        text.setAttribute('class', `map-label town-label${isSelected ? ' is-selected' : ''}`);
+        text.setAttribute(
+          'class',
+          `map-label ${activeSubZoom ? 'subzoom-town-label' : 'town-label'}${isSelected ? ' is-selected' : ''}`
+        );
         text.textContent = t.town;
         labelsGroup.appendChild(text);
 
-        if (count > 0 && center.h >= 30) {
+        if (count > 0 && (activeSubZoom || center.h >= 30)) {
           const countText = document.createElementNS(ns, 'text');
           countText.setAttribute('x', center.x.toFixed(1));
-          countText.setAttribute('y', (center.y + 19).toFixed(1));
+          countText.setAttribute('y', (center.y + (activeSubZoom ? 22 : 19)).toFixed(1));
           countText.setAttribute('text-anchor', 'middle');
-          countText.setAttribute('class', `map-count-label${isSelected ? ' is-selected' : ''}`);
+          countText.setAttribute(
+            'class',
+            `map-count-label${activeSubZoom ? ' subzoom-count-label' : ''}${isSelected ? ' is-selected' : ''}`
+          );
           countText.textContent = `${count}間`;
           labelsGroup.appendChild(countText);
         }
       }
     });
 
+    // 在第一層縣市地圖上，替「都會核心區」畫出政府地圖風格的虛線範圍提示框
+    if (!activeSubZoom && subzoneCfg) {
+      const subTowns = allCountyTowns.filter((t) => subzoneCfg.towns.includes(t.town));
+      if (subTowns.length > 0) {
+        let minPx = Infinity, maxPx = -Infinity, minPy = Infinity, maxPy = -Infinity;
+        for (const t of subTowns) {
+          for (const poly of t.polygons) {
+            for (const ring of poly) {
+              for (const pt of ring) {
+                const [px, py] = project(pt);
+                if (px < minPx) minPx = px;
+                if (px > maxPx) maxPx = px;
+                if (py < minPy) minPy = py;
+                if (py > maxPy) maxPy = py;
+              }
+            }
+          }
+        }
+        const pad = 6;
+        const focusRect = document.createElementNS(ns, 'rect');
+        focusRect.setAttribute('x', (minPx - pad).toFixed(1));
+        focusRect.setAttribute('y', (minPy - pad).toFixed(1));
+        focusRect.setAttribute('width', (maxPx - minPx + pad * 2).toFixed(1));
+        focusRect.setAttribute('height', (maxPy - minPy + pad * 2).toFixed(1));
+        focusRect.setAttribute('rx', '10');
+        focusRect.setAttribute('class', 'subzone-focus-box');
+        overlayGroup.appendChild(focusRect);
+      }
+    }
+
     svg.appendChild(shapesGroup);
+    svg.appendChild(overlayGroup);
     svg.appendChild(labelsGroup);
     container.appendChild(svg);
     return;
