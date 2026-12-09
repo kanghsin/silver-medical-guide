@@ -1,5 +1,31 @@
 [
   {
+    "runAt": "2026-12-09T12:35:03.641Z",
+    "runAtTaipei": "2026/12/09 20:35:03",
+    "totalHospitals": 449,
+    "onlineCount": 449,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 85,
+      "地區醫院": 335
+    },
+    "durationMs": 1756,
+    "trigger": "local-nhia-sync"
+  },
+  {
+    "runAt": "2026-12-09T12:34:28.485Z",
+    "runAtTaipei": "2026/12/09 20:34:28",
+    "totalHospitals": 0,
+    "onlineCount": 0,
+    "levelCounts": {
+      "醫學中心": 0,
+      "區域醫院": 0,
+      "地區醫院": 0
+    },
+    "durationMs": 1746,
+    "trigger": "local-nhia-sync"
+  },
+  {
     "runAt": "2026-12-09T12:06:01.717Z",
     "runAtTaipei": "2026/12/09 20:06:01",
     "totalHospitals": 58,

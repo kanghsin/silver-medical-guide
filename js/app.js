@@ -1,4 +1,4 @@
-import { REGIONS, renderTaiwanMap } from './taiwan-map.js';
+import { REGIONS, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
@@ -9,12 +9,17 @@ import {
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
   '失智共照中心',
+  '復健物理治療',
+  '居家照護服務',
   '無障礙友善',
-  '免費接駁車',
-  '電話語音掛號'
+  '免費接駁車'
 ];
 
+const PAGE_SIZE = 24;
+
 const state = {
+  activeTab: 'home', // 'home' | 'triage' | 'explorer'
+  atlas: null,
   meta: null,
   hospitals: [],
   scrapeLogs: [],
@@ -24,26 +29,35 @@ const state = {
   selectedSymptoms: new Set(),
   lastEvaluation: null,
 
-  // 醫院篩選狀態
-  selectedCounty: null, // null = 全台灣
+  // 醫院地圖與篩選狀態
+  selectedCounty: null, // null = 全台灣總覽；有值 = 該縣市行政區放大地圖
+  selectedTown: null,   // null = 該縣市全區；有值 = 指定鄉鎮市區
   ownership: '全部',
   level: '全部',
   department: '全部',
   departmentFromAI: false,
   seniorFeatures: new Set(),
-  keyword: ''
+  keyword: '',
+  displayLimit: PAGE_SIZE
 };
 
-// DOM 參考
 const el = {
+  // 首頁統計
   liveMetaText: document.getElementById('liveMetaText'),
   lastUpdatedBadge: document.getElementById('lastUpdatedBadge'),
+  statTotalHosp: document.getElementById('statTotalHosp'),
+  statCenterCount: document.getElementById('statCenterCount'),
+  statRegionalCount: document.getElementById('statRegionalCount'),
+  statDistrictCount: document.getElementById('statDistrictCount'),
 
+  // AI 症狀評估
   symptomCategoryTabs: document.getElementById('symptomCategoryTabs'),
   symptomChipsContainer: document.getElementById('symptomChipsContainer'),
   symptomInput: document.getElementById('symptomInput'),
   voiceInputBtn: document.getElementById('voiceInputBtn'),
   selectedSummaryBar: document.getElementById('selectedSummaryBar'),
+  selectedCountNum: document.getElementById('selectedCountNum'),
+  quickClearTagsBtn: document.getElementById('quickClearTagsBtn'),
   selectedTagsList: document.getElementById('selectedTagsList'),
   evaluateBtn: document.getElementById('evaluateBtn'),
   clearTriageBtn: document.getElementById('clearTriageBtn'),
@@ -62,9 +76,14 @@ const el = {
   ctaDeptName: document.getElementById('ctaDeptName'),
   speakResultBtn: document.getElementById('speakResultBtn'),
 
-  taiwanMapContainer: document.getElementById('taiwanMapContainer'),
+  // 地圖與醫院探索
+  mapPanelTitle: document.getElementById('mapPanelTitle'),
   selectedCountyStatus: document.getElementById('selectedCountyStatus'),
-  resetCountyBtn: document.getElementById('resetCountyBtn'),
+  backToTaiwanBtn: document.getElementById('backToTaiwanBtn'),
+  mapHoverBanner: document.getElementById('mapHoverBanner'),
+  mapHoverContent: document.getElementById('mapHoverContent'),
+  taiwanMapContainer: document.getElementById('taiwanMapContainer'),
+  quickRegionTitle: document.getElementById('quickRegionTitle'),
   regionButtonsContainer: document.getElementById('regionButtonsContainer'),
 
   ownershipFilter: document.getElementById('ownershipFilter'),
@@ -77,6 +96,9 @@ const el = {
   resultsCountText: document.getElementById('resultsCountText'),
   resetAllFiltersBtn: document.getElementById('resetAllFiltersBtn'),
   hospitalListContainer: document.getElementById('hospitalListContainer'),
+  paginationBar: document.getElementById('paginationBar'),
+  loadMoreBtn: document.getElementById('loadMoreBtn'),
+  showAllBtn: document.getElementById('showAllBtn'),
   emptyStateBox: document.getElementById('emptyStateBox'),
   emptyResetBtn: document.getElementById('emptyResetBtn'),
 
@@ -106,7 +128,38 @@ const el = {
   stopSpeechBtn: document.getElementById('stopSpeechBtn')
 };
 
-/* ---------- 語音朗讀（Web Speech API） ---------- */
+/* ---------- 三大分頁切換（首頁 / AI 症狀評估 / 全台醫院地圖） ---------- */
+function switchTab(tabName, { updateHash = true, scrollToTop = true } = {}) {
+  const validTabs = ['home', 'triage', 'explorer'];
+  const next = validTabs.includes(tabName) ? tabName : 'home';
+  state.activeTab = next;
+
+  document.querySelectorAll('.primary-tab').forEach((btn) => {
+    const active = btn.dataset.tab === next;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    if (active) {
+      btn.setAttribute('aria-current', 'page');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
+  });
+
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    const active = panel.id === `panel-${next}`;
+    panel.hidden = !active;
+    panel.classList.toggle('is-active', active);
+  });
+
+  if (updateHash && window.location.hash !== `#${next}`) {
+    history.replaceState(null, '', `#${next}`);
+  }
+  if (scrollToTop) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+/* ---------- 語音朗讀 ---------- */
 function speakText(text) {
   if (!('speechSynthesis' in window)) {
     alert('您目前的瀏覽器不支援語音朗讀功能。');
@@ -115,16 +168,10 @@ function speakText(text) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = 'zh-TW';
-  utter.rate = 0.92; // 略微放慢語速，方便長輩聆聽
-  utter.onstart = () => {
-    el.stopSpeechBtn.hidden = false;
-  };
-  utter.onend = () => {
-    el.stopSpeechBtn.hidden = true;
-  };
-  utter.onerror = () => {
-    el.stopSpeechBtn.hidden = true;
-  };
+  utter.rate = 0.92;
+  utter.onstart = () => { el.stopSpeechBtn.hidden = false; };
+  utter.onend = () => { el.stopSpeechBtn.hidden = true; };
+  utter.onerror = () => { el.stopSpeechBtn.hidden = true; };
   window.speechSynthesis.speak(utter);
 }
 
@@ -135,64 +182,27 @@ function stopSpeech() {
   el.stopSpeechBtn.hidden = true;
 }
 
-/* ---------- 載入資料 ---------- */
-async function loadData() {
-  try {
-    const [hospRes, logRes] = await Promise.all([
-      fetch('./data/hospitals.json', { cache: 'no-store' }),
-      fetch('./data/scrape-log.json', { cache: 'no-store' }).catch(() => null)
-    ]);
-
-    if (!hospRes.ok) throw new Error(`HTTP ${hospRes.status}`);
-    const data = await hospRes.json();
-    state.meta = data.meta || {};
-    state.hospitals = data.hospitals || [];
-
-    if (logRes && logRes.ok) {
-      state.scrapeLogs = await logRes.json();
-    }
-
-    renderMetaBadges();
-    populateDepartmentSelect();
-    renderSeniorFeatureFilters();
-    renderRegionQuickButtons();
-    updateExplorerView();
-  } catch (err) {
-    console.error('載入醫院資料失敗：', err);
-    el.liveMetaText.textContent = '醫院資料載入失敗，請重新整理頁面。';
-    el.resultsCountText.textContent = '無法讀取 data/hospitals.json（若直接雙擊本機檔案，請使用本地伺服器或 GitHub Pages 開啟）';
-  }
+/* ---------- 高齡友善顯示工具（✅ 正確套用於 document.documentElement <html>） ---------- */
+function applyFontSize(size) {
+  const root = document.documentElement;
+  root.classList.remove('font-normal', 'font-large', 'font-xlarge');
+  root.classList.add(`font-${size}`);
+  document.querySelectorAll('.a11y-btn[data-font]').forEach((b) => {
+    const active = b.dataset.font === size;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  localStorage.setItem('silver_font_size', size);
 }
 
-function renderMetaBadges() {
-  const m = state.meta || {};
-  const total = m.totalHospitals || state.hospitals.length;
-  const counties = m.countiesCovered || 22;
-  const updatedText = m.lastUpdatedTaipei || '已同步';
-  el.liveMetaText.textContent = `涵蓋全台 ${counties} 縣市・精選 ${total} 間公私立醫院・每 6 小時自動爬蟲更新（最新：${updatedText}）`;
-  el.lastUpdatedBadge.textContent = updatedText;
-}
-
-/* ---------- 高齡友善工具列 ---------- */
 function setupAccessibilityControls() {
   document.querySelectorAll('.a11y-btn[data-font]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const size = btn.dataset.font;
-      document.body.classList.remove('font-normal', 'font-large', 'font-xlarge');
-      document.body.classList.add(`font-${size}`);
-      document.querySelectorAll('.a11y-btn[data-font]').forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-      localStorage.setItem('silver_font_size', size);
-    });
+    btn.addEventListener('click', () => applyFontSize(btn.dataset.font));
   });
 
   const savedFont = localStorage.getItem('silver_font_size');
   if (savedFont && ['normal', 'large', 'xlarge'].includes(savedFont)) {
-    const targetBtn = document.querySelector(`.a11y-btn[data-font="${savedFont}"]`);
-    if (targetBtn) targetBtn.click();
+    applyFontSize(savedFont);
   }
 
   el.contrastToggleBtn.addEventListener('click', () => {
@@ -207,6 +217,52 @@ function setupAccessibilityControls() {
   }
 
   el.stopSpeechBtn.addEventListener('click', stopSpeech);
+}
+
+/* ---------- 載入全台醫院資料與標準地理圖資 ---------- */
+async function loadData() {
+  try {
+    const [hospRes, logRes, atlas] = await Promise.all([
+      fetch('./data/hospitals.json', { cache: 'no-store' }),
+      fetch('./data/scrape-log.json', { cache: 'no-store' }).catch(() => null),
+      loadTaiwanAtlas()
+    ]);
+
+    if (!hospRes.ok) throw new Error(`HTTP ${hospRes.status}`);
+    const data = await hospRes.json();
+    state.meta = data.meta || {};
+    state.hospitals = data.hospitals || [];
+    state.atlas = atlas;
+
+    if (logRes && logRes.ok) {
+      state.scrapeLogs = await logRes.json();
+    }
+
+    renderMetaBadges();
+    populateDepartmentSelect();
+    renderSeniorFeatureFilters();
+    updateExplorerView();
+  } catch (err) {
+    console.error('載入資料失敗：', err);
+    el.liveMetaText.textContent = '醫院或地圖資料載入失敗，請重新整理頁面。';
+    el.resultsCountText.textContent = '無法讀取資料（請透過本地伺服器或 GitHub Pages 開啟）';
+  }
+}
+
+function renderMetaBadges() {
+  const m = state.meta || {};
+  const total = m.totalHospitals || state.hospitals.length;
+  const counties = m.countiesCovered || 22;
+  const lc = m.levelCounts || {};
+  const updatedText = m.lastUpdatedTaipei || '已同步';
+
+  el.liveMetaText.textContent = `衛福部健保署即時名冊・涵蓋全台 ${counties} 縣市 ${total} 間醫院・每 6 小時自動更新（最新：${updatedText}）`;
+  el.lastUpdatedBadge.textContent = updatedText;
+
+  el.statTotalHosp.textContent = `${total} 間`;
+  el.statCenterCount.textContent = `${lc['醫學中心'] ?? state.hospitals.filter((h) => h.level === '醫學中心').length} 間`;
+  el.statRegionalCount.textContent = `${lc['區域醫院'] ?? state.hospitals.filter((h) => h.level === '區域醫院').length} 間`;
+  el.statDistrictCount.textContent = `${lc['地區醫院'] ?? state.hospitals.filter((h) => h.level === '地區醫院').length} 間`;
 }
 
 /* ---------- AI 症狀評估介面 ---------- */
@@ -257,8 +313,10 @@ function renderSymptomChips() {
 
 function renderSelectedSummary() {
   const ids = Array.from(state.selectedSymptoms);
+  el.selectedCountNum.textContent = String(ids.length);
   if (ids.length === 0) {
     el.selectedSummaryBar.hidden = true;
+    el.selectedTagsList.innerHTML = '';
     return;
   }
   el.selectedSummaryBar.hidden = false;
@@ -278,10 +336,25 @@ function renderSelectedSummary() {
   });
 }
 
+// ✅ 完整清除所有已選症狀、文字輸入、分類狀態與評估結果
+function clearAllTriageState() {
+  state.selectedSymptoms.clear();
+  state.activeSymptomCategory = 'all';
+  state.lastEvaluation = null;
+  el.symptomInput.value = '';
+  el.selectedTagsList.innerHTML = '';
+  el.selectedCountNum.textContent = '0';
+  el.selectedSummaryBar.hidden = true;
+  el.triageResultBox.hidden = true;
+  el.emergencyBanner.hidden = true;
+  stopSpeech();
+  renderSymptomCategoryTabs();
+  renderSymptomChips();
+}
+
 function setupVoiceInput() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    el.voiceInputBtn.title = '此瀏覽器不支援語音輸入，請直接打字';
     el.voiceInputBtn.addEventListener('click', () => {
       alert('目前瀏覽器不支援語音辨識（建議使用 Chrome 或 Edge），您可以直接點選上方症狀按鈕或打字描述。');
     });
@@ -364,8 +437,8 @@ function runTriageEvaluation() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'secondary-dept-btn';
-      btn.textContent = `改查【${dept}】醫院`;
-      btn.addEventListener('click', () => applyDepartmentFilterAndScroll(dept));
+      btn.textContent = `改查【${dept}】醫院 →`;
+      btn.addEventListener('click', () => applyDepartmentFilterAndGoMap(dept));
       el.secondaryDeptsList.appendChild(btn);
     });
   } else {
@@ -375,20 +448,27 @@ function runTriageEvaluation() {
   el.triageResultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function applyDepartmentFilterAndScroll(dept) {
-  state.department = dept;
-  state.departmentFromAI = true;
-  el.departmentSelect.value = dept;
-  el.aiAppliedBadge.hidden = false;
+function applyDepartmentFilterAndGoMap(dept) {
+  // 確認下拉選單中有此科別
+  const hasOption = Array.from(el.departmentSelect.options).some((o) => o.value === dept);
+  state.department = hasOption ? dept : '全部';
+  state.departmentFromAI = hasOption;
+  state.displayLimit = PAGE_SIZE;
+  el.departmentSelect.value = state.department;
+  el.aiAppliedBadge.hidden = !hasOption;
   updateExplorerView();
-  document.getElementById('hospital-explorer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  switchTab('explorer');
 }
 
-/* ---------- 篩選與地圖渲染 ---------- */
+/* ---------- 篩選與地圖渲染（支援縣市放大與行政區篩選） ---------- */
 function populateDepartmentSelect() {
   const deptSet = new Set();
   state.hospitals.forEach((h) => h.departments.forEach((d) => deptSet.add(d)));
-  const ordered = ['高齡醫學科', ...Array.from(deptSet).filter((d) => d !== '高齡醫學科').sort()];
+  const priority = ['高齡醫學科', '內科', '家醫科', '骨科', '復健科', '神經內科', '心臟內科', '胸腔內科', '腸胃肝膽科', '新陳代謝科', '腎臟內科', '眼科', '耳鼻喉科', '泌尿科', '皮膚科', '精神科', '牙科', '中醫科'];
+  const ordered = [
+    ...priority.filter((d) => deptSet.has(d)),
+    ...Array.from(deptSet).filter((d) => !priority.includes(d)).sort((a, b) => a.localeCompare(b, 'zh-Hant'))
+  ];
 
   el.departmentSelect.innerHTML = '<option value="全部">全部科別（不限）</option>';
   ordered.forEach((dept) => {
@@ -413,6 +493,7 @@ function renderSeniorFeatureFilters() {
       } else {
         state.seniorFeatures.add(feat);
       }
+      state.displayLimit = PAGE_SIZE;
       renderSeniorFeatureFilters();
       updateExplorerView();
     });
@@ -420,8 +501,66 @@ function renderSeniorFeatureFilters() {
   });
 }
 
-function renderRegionQuickButtons() {
+function updateHoverBanner(info) {
+  if (info) {
+    el.mapHoverBanner.classList.add('is-hovering');
+    el.mapHoverContent.innerHTML = `<strong>${info.title}</strong>：${info.detail}`;
+  } else {
+    el.mapHoverBanner.classList.remove('is-hovering');
+    if (state.selectedCounty) {
+      el.mapHoverContent.textContent = `目前放大檢視【${state.selectedCounty}】，滑鼠移到各行政區查看醫院數，點擊區域即可精準篩選`;
+    } else {
+      el.mapHoverContent.textContent = '將滑鼠移至地圖縣市查看醫院家數，點擊縣市可放大顯示各行政區';
+    }
+  }
+}
+
+function renderQuickAreaButtons(countyCounts, townCounts) {
   el.regionButtonsContainer.innerHTML = '';
+
+  // 縣市放大模式：列出該縣市所有行政區按鈕
+  if (state.selectedCounty && state.atlas?.townsByCounty[state.selectedCounty]) {
+    el.quickRegionTitle.textContent = `${state.selectedCounty} 各行政區快選（括號為符合醫院數）：`;
+    const towns = state.atlas.townsByCounty[state.selectedCounty];
+    const wrap = document.createElement('div');
+    wrap.className = 'region-btn-wrap';
+
+    // 「全縣市」按鈕
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = `region-county-btn${!state.selectedTown ? ' is-selected' : ''}`;
+    allBtn.textContent = `全${state.selectedCounty} (${countyCounts[state.selectedCounty] || 0})`;
+    allBtn.addEventListener('click', () => {
+      state.selectedTown = null;
+      state.displayLimit = PAGE_SIZE;
+      updateExplorerView();
+    });
+    wrap.appendChild(allBtn);
+
+    // 依有醫院優先排序行政區
+    const sortedTowns = [...towns].sort((a, b) => {
+      const ca = townCounts[a.town] || 0;
+      const cb = townCounts[b.town] || 0;
+      if (cb !== ca) return cb - ca;
+      return a.town.localeCompare(b.town, 'zh-Hant');
+    });
+
+    sortedTowns.forEach((t) => {
+      const cnt = townCounts[t.town] || 0;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `region-county-btn${state.selectedTown === t.town ? ' is-selected' : ''}`;
+      btn.textContent = cnt > 0 ? `${t.town} (${cnt})` : t.town;
+      btn.addEventListener('click', () => handleSelectTown(t.town));
+      wrap.appendChild(btn);
+    });
+
+    el.regionButtonsContainer.appendChild(wrap);
+    return;
+  }
+
+  // 全台灣總覽模式：列出北中南東離島 22 縣市大按鈕
+  el.quickRegionTitle.textContent = '或直接點選縣市按鈕進入放大地圖（手機／長輩好操作）：';
   REGIONS.forEach((group) => {
     const row = document.createElement('div');
     row.className = 'region-group';
@@ -434,10 +573,11 @@ function renderRegionQuickButtons() {
     wrap.className = 'region-btn-wrap';
 
     group.counties.forEach((county) => {
+      const cnt = countyCounts[county] || 0;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `region-county-btn${state.selectedCounty === county ? ' is-selected' : ''}`;
-      btn.textContent = county;
+      btn.textContent = `${county} (${cnt})`;
       btn.addEventListener('click', () => handleSelectCounty(county));
       wrap.appendChild(btn);
     });
@@ -449,11 +589,19 @@ function renderRegionQuickButtons() {
 }
 
 function handleSelectCounty(county) {
-  state.selectedCounty = state.selectedCounty === county ? null : county;
+  state.selectedCounty = county;
+  state.selectedTown = null;
+  state.displayLimit = PAGE_SIZE;
   updateExplorerView();
 }
 
-function matchesNonCountyFilters(h) {
+function handleSelectTown(town) {
+  state.selectedTown = state.selectedTown === town ? null : town;
+  state.displayLimit = PAGE_SIZE;
+  updateExplorerView();
+}
+
+function matchesNonGeoFilters(h) {
   if (state.ownership !== '全部' && h.ownership !== state.ownership) return false;
   if (state.level !== '全部' && h.level !== state.level) return false;
   if (state.department !== '全部' && !h.departments.includes(state.department)) return false;
@@ -466,48 +614,76 @@ function matchesNonCountyFilters(h) {
 
   if (state.keyword) {
     const kw = state.keyword.toLowerCase();
-    const haystack = `${h.name} ${h.shortName} ${h.county} ${h.address} ${h.departments.join(' ')} ${h.seniorFeatures.join(' ')}`.toLowerCase();
+    const haystack = `${h.name} ${h.shortName} ${h.county} ${h.town} ${h.address} ${h.departments.join(' ')} ${h.seniorFeatures.join(' ')}`.toLowerCase();
     if (!haystack.includes(kw)) return false;
   }
   return true;
 }
 
 function updateExplorerView() {
-  // 先依非縣市條件計算各縣市符合家數（讓地圖 tooltip 即時反映條件！）
-  const baseMatched = state.hospitals.filter(matchesNonCountyFilters);
-  const hospitalCounts = {};
+  if (!state.atlas) return;
+
+  const baseMatched = state.hospitals.filter(matchesNonGeoFilters);
+  const countyCounts = {};
   baseMatched.forEach((h) => {
-    hospitalCounts[h.county] = (hospitalCounts[h.county] || 0) + 1;
+    countyCounts[h.county] = (countyCounts[h.county] || 0) + 1;
   });
 
-  // 更新地圖與縣市快選按鈕
-  renderTaiwanMap(el.taiwanMapContainer, {
-    hospitalCounts,
-    selectedCounty: state.selectedCounty,
-    onSelectCounty: handleSelectCounty
-  });
-  renderRegionQuickButtons();
-
-  // 更新已選縣市狀態顯示
-  if (state.selectedCounty) {
-    el.selectedCountyStatus.innerHTML = `目前檢視：<strong>${state.selectedCounty}</strong>（再點一次可取消）`;
-    el.resetCountyBtn.hidden = false;
-  } else {
-    el.selectedCountyStatus.innerHTML = '目前檢視：<strong>全台灣 22 縣市</strong>';
-    el.resetCountyBtn.hidden = true;
-  }
-
-  // 最終醫院清單
-  const filtered = state.selectedCounty
+  const countyMatched = state.selectedCounty
     ? baseMatched.filter((h) => h.county === state.selectedCounty)
     : baseMatched;
 
-  // 排序：醫學中心 > 區域醫院 > 地區醫院
+  const townCounts = {};
+  if (state.selectedCounty) {
+    countyMatched.forEach((h) => {
+      if (h.town) townCounts[h.town] = (townCounts[h.town] || 0) + 1;
+    });
+  }
+
+  // 更新地圖標題與返回按鈕
+  if (state.selectedCounty) {
+    el.mapPanelTitle.textContent = `${state.selectedCounty}・各行政區放大地圖`;
+    el.selectedCountyStatus.innerHTML = state.selectedTown
+      ? `目前篩選：<strong>${state.selectedCounty} ${state.selectedTown}</strong>`
+      : `目前檢視：<strong>${state.selectedCounty}全區</strong>（點選任一行政區可再細篩）`;
+    el.backToTaiwanBtn.hidden = false;
+  } else {
+    el.mapPanelTitle.textContent = '全台灣 22 縣市標準地圖';
+    el.selectedCountyStatus.innerHTML = '目前檢視：<strong>全台灣 22 縣市</strong>（點擊縣市可放大）';
+    el.backToTaiwanBtn.hidden = true;
+  }
+
+  updateHoverBanner(null);
+
+  // 渲染標準地理 SVG 地圖（全台 或 縣市放大行政區）
+  renderTaiwanGeoMap(el.taiwanMapContainer, {
+    atlas: state.atlas,
+    selectedCounty: state.selectedCounty,
+    selectedTown: state.selectedTown,
+    countyCounts,
+    townCounts,
+    onSelectCounty: handleSelectCounty,
+    onSelectTown: handleSelectTown,
+    onHoverInfo: updateHoverBanner
+  });
+
+  renderQuickAreaButtons(countyCounts, townCounts);
+
+  // 最終篩選醫院名單
+  const filtered = state.selectedTown
+    ? countyMatched.filter((h) => h.town === state.selectedTown)
+    : countyMatched;
+
   const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3 };
-  filtered.sort((a, b) => (levelRank[a.level] || 9) - (levelRank[b.level] || 9));
+  filtered.sort((a, b) => {
+    const lr = (levelRank[a.level] || 9) - (levelRank[b.level] || 9);
+    if (lr !== 0) return lr;
+    return (b.hasDirectRegUrl ? 1 : 0) - (a.hasDirectRegUrl ? 1 : 0) || a.name.localeCompare(b.name, 'zh-Hant');
+  });
 
   const hasActiveFilter =
     Boolean(state.selectedCounty) ||
+    Boolean(state.selectedTown) ||
     state.ownership !== '全部' ||
     state.level !== '全部' ||
     state.department !== '全部' ||
@@ -516,7 +692,9 @@ function updateExplorerView() {
 
   el.resetAllFiltersBtn.hidden = !hasActiveFilter;
 
-  const areaLabel = state.selectedCounty || '全台灣';
+  const areaLabel = state.selectedCounty
+    ? (state.selectedTown ? `${state.selectedCounty} ${state.selectedTown}` : state.selectedCounty)
+    : '全台灣';
   const deptLabel = state.department !== '全部' ? `・科別【${state.department}】` : '';
   el.resultsCountText.textContent = `${areaLabel}${deptLabel}：共找到 ${filtered.length} 間符合醫院`;
 
@@ -529,19 +707,25 @@ function getLevelBadgeClass(level) {
   return 'badge-level-district';
 }
 
+let lastFilteredList = [];
+
 function renderHospitalCards(list) {
+  lastFilteredList = list;
   el.hospitalListContainer.innerHTML = '';
+
   if (list.length === 0) {
     el.emptyStateBox.hidden = false;
+    el.paginationBar.hidden = true;
     return;
   }
   el.emptyStateBox.hidden = true;
 
-  list.forEach((h) => {
+  const slice = list.slice(0, state.displayLimit);
+
+  slice.forEach((h) => {
     const card = document.createElement('article');
     card.className = 'hospital-card';
 
-    // 科別預覽（若目前有篩選科別，優先排最前面並高亮）
     const sortedDepts = [...h.departments];
     if (state.department !== '全部') {
       sortedDepts.sort((a, b) => (a === state.department ? -1 : b === state.department ? 1 : 0));
@@ -549,7 +733,7 @@ function renderHospitalCards(list) {
     const previewDepts = sortedDepts.slice(0, 8);
     const remainCount = Math.max(sortedDepts.length - previewDepts.length, 0);
 
-    const statusLabel = h.crawler?.statusLabel || '定期檢測中';
+    const regBtnLabel = h.hasDirectRegUrl ? '🌐 前往官方網路掛號 ↗' : '🔍 查詢官方掛號網頁 ↗';
 
     card.innerHTML = `
       <div class="card-top-row">
@@ -557,21 +741,23 @@ function renderHospitalCards(list) {
           <div class="card-badges">
             <span class="badge ${getLevelBadgeClass(h.level)}">${h.level}</span>
             <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.ownership}醫院</span>
-            <span class="badge badge-county">${h.county}</span>
+            <span class="badge badge-county">${h.county}${h.town ? `・${h.town}` : ''}</span>
           </div>
           <h3 class="hospital-name">${h.name}</h3>
         </div>
-        <span class="crawler-pill" title="透過每 6 小時自動爬蟲驗證">✓ ${statusLabel}</span>
+        <span class="crawler-pill">✓ 健保署同步</span>
       </div>
 
       <div class="hospital-meta">
         <span>📍 ${h.address}</span>
-        <span>📞 掛號專線：<a href="tel:${h.registrationPhone.replace(/[^0-9]/g, '')}">${h.registrationPhone}</a></span>
+        <span>📞 <a href="tel:${String(h.registrationPhone || '').replace(/[^0-9]/g, '')}">${h.registrationPhone}</a></span>
       </div>
 
-      <div class="senior-tags-row">
-        ${h.seniorFeatures.map((f) => `<span class="senior-tag">★ ${f}</span>`).join('')}
-      </div>
+      ${h.seniorFeatures && h.seniorFeatures.length > 0 ? `
+        <div class="senior-tags-row">
+          ${h.seniorFeatures.slice(0, 5).map((f) => `<span class="senior-tag">★ ${f}</span>`).join('')}
+        </div>
+      ` : ''}
 
       <div class="dept-preview" aria-label="開設科別預覽">
         ${previewDepts
@@ -581,9 +767,9 @@ function renderHospitalCards(list) {
       </div>
 
       <div class="card-actions">
-        <button type="button" class="btn btn-outline view-detail-btn">📋 查看完整科系與交通資訊</button>
-        <a href="${h.registrationUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-accent">
-          🌐 前往官方網路掛號 ↗
+        <button type="button" class="btn btn-outline view-detail-btn">📋 查看完整科系與資訊</button>
+        <a href="${h.registrationUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          ${regBtnLabel}
         </a>
       </div>
     `;
@@ -591,6 +777,14 @@ function renderHospitalCards(list) {
     card.querySelector('.view-detail-btn').addEventListener('click', () => openHospitalModal(h));
     el.hospitalListContainer.appendChild(card);
   });
+
+  // 分頁載入按鈕
+  if (list.length > state.displayLimit) {
+    el.paginationBar.hidden = false;
+    el.loadMoreBtn.textContent = `載入更多醫院（已顯示 ${slice.length} / ${list.length} 間）`;
+  } else {
+    el.paginationBar.hidden = true;
+  }
 }
 
 /* ---------- 醫院詳情 Modal ---------- */
@@ -602,19 +796,21 @@ function openHospitalModal(h) {
   el.modalBadges.innerHTML = `
     <span class="badge ${getLevelBadgeClass(h.level)}">${h.level}</span>
     <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.ownership}醫院</span>
-    <span class="badge badge-county">${h.county}（${h.region}）</span>
+    <span class="badge badge-county">${h.county} ${h.town || ''}（${h.region}）</span>
   `;
 
   el.modalAddress.textContent = h.address;
-  el.modalPhones.innerHTML = `
-    總機：<a href="tel:${h.phone.replace(/[^0-9]/g, '')}">${h.phone}</a> ／
-    掛號專線：<a href="tel:${h.registrationPhone.replace(/[^0-9]/g, '')}">${h.registrationPhone}</a>
-  `;
+  const cleanPhone = String(h.phone || '').replace(/[^0-9]/g, '');
+  const cleanRegPhone = String(h.registrationPhone || '').replace(/[^0-9]/g, '');
+  el.modalPhones.innerHTML =
+    h.phone === h.registrationPhone
+      ? `<a href="tel:${cleanPhone}">${h.phone}</a>`
+      : `總機：<a href="tel:${cleanPhone}">${h.phone}</a> ／ 掛號專線：<a href="tel:${cleanRegPhone}">${h.registrationPhone}</a>`;
+
   el.modalTransit.textContent = h.transitNote;
 
-  el.modalSeniorFeatures.innerHTML = h.seniorFeatures
-    .map((f) => `<span class="senior-tag">★ ${f}</span>`)
-    .join('');
+  const features = h.seniorFeatures && h.seniorFeatures.length > 0 ? h.seniorFeatures : ['健保特約醫療服務'];
+  el.modalSeniorFeatures.innerHTML = features.map((f) => `<span class="senior-tag">★ ${f}</span>`).join('');
 
   el.modalDepartments.innerHTML = '';
   el.modalDeptDetailBox.hidden = true;
@@ -631,38 +827,26 @@ function openHospitalModal(h) {
       el.modalDeptDetailBox.hidden = false;
       el.modalDeptDetailBox.innerHTML = info
         ? `<strong>【${dept}】看診說明：</strong>${info.summary}<br><small>💡 ${info.levelAdvice}</small>`
-        : `<strong>【${dept}】</strong>提供專科門診與檢查服務，建議可點擊下方前往醫院官方掛號網確認醫師診次。`;
+        : `<strong>【${dept}】</strong>提供專科門診與檢查服務，建議前往掛號官網確認最新門診時刻表。`;
     });
     el.modalDepartments.appendChild(btn);
   });
 
-  // 如果目前有篩選科別且該院有開，自動展開該科說明
   if (state.department !== '全部' && h.departments.includes(state.department)) {
     const activeBtn = el.modalDepartments.querySelector('.modal-dept-btn.is-active');
     if (activeBtn) activeBtn.click();
   }
 
-  const crawlerTime = h.crawler?.checkedAt
-    ? new Intl.DateTimeFormat('zh-TW', {
-        timeZone: 'Asia/Taipei',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      }).format(new Date(h.crawler.checkedAt))
-    : state.meta?.lastUpdatedTaipei || '定期同步中';
-
   el.modalCrawlerInfo.innerHTML = `
-    <strong>🔄 爬蟲驗證狀態：</strong>${h.crawler?.statusLabel || '已驗證'}
-    ｜ 掛號網標題：${h.crawler?.pageTitle || `${h.shortName}網路掛號`}
-    ｜ 上次檢測：${crawlerTime}（每 6 小時自動更新）
+    <strong>🔄 資料同步來源：</strong>${h.crawler?.statusLabel || '衛福部健保署開放資料'}
+    ${h.code ? `｜ 醫事機構代碼：${h.code}` : ''}
+    ｜ 最新更新：${state.meta?.lastUpdatedTaipei || '每 6 小時同步'}
   `;
 
   el.modalMapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.name} ${h.address}`)}`;
-  el.modalWebsiteLink.href = h.websiteUrl;
+  el.modalWebsiteLink.href = h.websiteUrl || h.nhiDetailUrl;
   el.modalRegLink.href = h.registrationUrl;
+  el.modalRegLink.textContent = h.hasDirectRegUrl ? '🌐 前往官方網路掛號 ↗' : '🔍 搜尋官方網路掛號 ↗';
 
   el.hospitalModal.hidden = false;
   document.body.style.overflow = 'hidden';
@@ -673,19 +857,19 @@ function openCrawlerModal() {
   const m = state.meta || {};
   el.crawlerStatsGrid.innerHTML = `
     <div class="stat-box">
-      <span>收錄醫院總數</span>
+      <span>全台營業中醫院</span>
       <strong>${m.totalHospitals || state.hospitals.length} 間</strong>
     </div>
     <div class="stat-box">
-      <span>涵蓋台灣縣市</span>
-      <strong>${m.countiesCovered || 22} / 22 縣市</strong>
+      <span>涵蓋縣市／行政區</span>
+      <strong>${m.countiesCovered || 22} 縣市 / ${m.townsCovered || 158} 區</strong>
     </div>
     <div class="stat-box">
-      <span>最新爬蟲更新</span>
+      <span>最新爬蟲同步</span>
       <strong>${m.lastUpdatedTaipei || '—'}</strong>
     </div>
     <div class="stat-box">
-      <span>下次排程更新</span>
+      <span>下次排程同步</span>
       <strong>${m.nextScheduledUpdateTaipei || '每 6 小時'}</strong>
     </div>
   `;
@@ -697,14 +881,17 @@ function openCrawlerModal() {
     state.scrapeLogs.slice(0, 10).forEach((log) => {
       const tr = document.createElement('tr');
       const triggerMap = {
-        schedule: '排程（每6小時）',
+        schedule: '排程（每 6 小時）',
         workflow_dispatch: '手動觸發',
+        'local-nhia-sync': '健保署同步',
         local: '初始化同步'
       };
+      const lc = log.levelCounts;
+      const dist = lc ? `醫中 ${lc['醫學中心']} / 區域 ${lc['區域醫院']} / 地區 ${lc['地區醫院']}` : `${log.onlineCount} 間`;
       tr.innerHTML = `
         <td>${log.runAtTaipei}</td>
         <td>${log.totalHospitals} 間</td>
-        <td>${log.onlineCount} 間</td>
+        <td>${dist}</td>
         <td>${(log.durationMs / 1000).toFixed(2)} 秒</td>
         <td>${triggerMap[log.trigger] || log.trigger}</td>
       `;
@@ -722,22 +909,37 @@ function closeModal(modalId) {
   document.body.style.overflow = '';
 }
 
-/* ---------- 事件綁定 ---------- */
+/* ---------- 綁定互動事件 ---------- */
 function bindEvents() {
+  // 主分頁切換按鈕
+  document.querySelectorAll('.primary-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // 首頁入口卡片與 Logo 點擊切換分頁
+  document.querySelectorAll('[data-tab-trigger]').forEach((node) => {
+    node.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchTab(node.dataset.tabTrigger);
+    });
+  });
+
+  // URL Hash 切換同步
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash.replace('#', '');
+    if (['home', 'triage', 'explorer'].includes(hash)) {
+      switchTab(hash, { updateHash: false });
+    }
+  });
+
   // AI 症狀評估事件
   el.evaluateBtn.addEventListener('click', runTriageEvaluation);
-  el.clearTriageBtn.addEventListener('click', () => {
-    state.selectedSymptoms.clear();
-    el.symptomInput.value = '';
-    el.triageResultBox.hidden = true;
-    renderSymptomChips();
-    renderSelectedSummary();
-    stopSpeech();
-  });
+  el.clearTriageBtn.addEventListener('click', clearAllTriageState);
+  el.quickClearTagsBtn.addEventListener('click', clearAllTriageState);
 
   el.applyDeptToMapBtn.addEventListener('click', () => {
     if (state.lastEvaluation?.primaryDept) {
-      applyDepartmentFilterAndScroll(state.lastEvaluation.primaryDept);
+      applyDepartmentFilterAndGoMap(state.lastEvaluation.primaryDept);
     }
   });
 
@@ -748,10 +950,19 @@ function bindEvents() {
     speakText(msg);
   });
 
-  // 公私立 segmented control
+  // 地圖返回全台
+  el.backToTaiwanBtn.addEventListener('click', () => {
+    state.selectedCounty = null;
+    state.selectedTown = null;
+    state.displayLimit = PAGE_SIZE;
+    updateExplorerView();
+  });
+
+  // 公私立篩選
   el.ownershipFilter.querySelectorAll('.seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.ownership = btn.dataset.value;
+      state.displayLimit = PAGE_SIZE;
       el.ownershipFilter.querySelectorAll('.seg-btn').forEach((b) => {
         const active = b === btn;
         b.classList.toggle('is-active', active);
@@ -761,10 +972,11 @@ function bindEvents() {
     });
   });
 
-  // 醫院等級 segmented control
+  // 醫院層級篩選
   el.levelFilter.querySelectorAll('.seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.level = btn.dataset.value;
+      state.displayLimit = PAGE_SIZE;
       el.levelFilter.querySelectorAll('.seg-btn').forEach((b) => {
         const active = b === btn;
         b.classList.toggle('is-active', active);
@@ -778,6 +990,7 @@ function bindEvents() {
   el.departmentSelect.addEventListener('change', (e) => {
     state.department = e.target.value;
     state.departmentFromAI = false;
+    state.displayLimit = PAGE_SIZE;
     el.aiAppliedBadge.hidden = true;
     updateExplorerView();
   });
@@ -785,23 +998,32 @@ function bindEvents() {
   // 關鍵字搜尋
   el.searchKeywordInput.addEventListener('input', (e) => {
     state.keyword = e.target.value.trim();
+    state.displayLimit = PAGE_SIZE;
     updateExplorerView();
   });
 
-  // 重設縣市 / 重設全部
-  el.resetCountyBtn.addEventListener('click', () => {
-    state.selectedCounty = null;
-    updateExplorerView();
+  // 分頁載入更多
+  el.loadMoreBtn.addEventListener('click', () => {
+    state.displayLimit += PAGE_SIZE;
+    renderHospitalCards(lastFilteredList);
   });
 
+  el.showAllBtn.addEventListener('click', () => {
+    state.displayLimit = lastFilteredList.length;
+    renderHospitalCards(lastFilteredList);
+  });
+
+  // 重設全部篩選
   const resetAll = () => {
     state.selectedCounty = null;
+    state.selectedTown = null;
     state.ownership = '全部';
     state.level = '全部';
     state.department = '全部';
     state.departmentFromAI = false;
     state.seniorFeatures.clear();
     state.keyword = '';
+    state.displayLimit = PAGE_SIZE;
 
     el.departmentSelect.value = '全部';
     el.aiAppliedBadge.hidden = true;
@@ -829,7 +1051,7 @@ function bindEvents() {
     if (!currentModalHospital) return;
     const h = currentModalHospital;
     speakText(
-      `${h.name}，位於${h.address}，屬於${h.ownership}${h.level}。掛號專線為${h.registrationPhone}。交通資訊：${h.transitNote}`
+      `${h.name}，位於${h.address}，屬於${h.ownership}${h.level}。掛號專線為${h.registrationPhone}。${h.transitNote}`
     );
   });
 
@@ -854,13 +1076,19 @@ function bindEvents() {
   });
 }
 
-/* ---------- 啟動應用 ---------- */
 function init() {
   setupAccessibilityControls();
   renderSymptomCategoryTabs();
   renderSymptomChips();
   setupVoiceInput();
   bindEvents();
+
+  const initialHash = window.location.hash.replace('#', '');
+  switchTab(['home', 'triage', 'explorer'].includes(initialHash) ? initialHash : 'home', {
+    updateHash: false,
+    scrollToTop: false
+  });
+
   loadData();
 }
 
