@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=18';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=20';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=18';
+} from './triage-engine.js?v=20';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -1736,8 +1736,8 @@ function bindEvents() {
   if (el.mobileJumpListBtn) {
     el.mobileJumpListBtn.addEventListener('click', () => {
       if (!el.resultsCountText) return;
-      const headerEl = document.querySelector('.site-header');
-      const offset = headerEl ? headerEl.getBoundingClientRect().height + 12 : 120;
+      const stickyBar = document.querySelector('.primary-tabs-bar');
+      const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 12 : 80;
       const targetY = Math.max(0, window.scrollY + el.resultsCountText.getBoundingClientRect().top - offset);
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     });

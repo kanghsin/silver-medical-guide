@@ -314,14 +314,12 @@ button, input, select, textarea {
   width: min(1420px, 96vw);
 }
 
-/* ==================== Header & 明顯三大索引列 ==================== */
+/* ==================== Header（不置頂，自然捲走）與獨立置頂三大索引列 ==================== */
 .site-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
+  position: relative;
+  z-index: 90;
   background: var(--bg-surface);
-  border-bottom: 2px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  border-bottom: 1px solid var(--border);
 }
 
 .header-top-row {
@@ -454,10 +452,19 @@ body.high-contrast .crawler-status-pill {
   border-color: var(--danger);
 }
 
-/* 主分頁索引列（高辨識度、點擊時明確高亮目前所在索引） */
+/* 主分頁索引列（唯一常駐置頂列：高辨識度、明確高亮目前所在索引） */
 .primary-tabs-bar {
-  background: var(--bg-soft);
-  border-top: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  background: rgba(232, 243, 253, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+body.high-contrast .primary-tabs-bar {
+  background: #111111;
 }
 
 .primary-tabs-inner {
@@ -1477,7 +1484,7 @@ body.high-contrast .disclaimer-box {
   border-radius: var(--radius-lg);
   padding: 18px;
   box-shadow: var(--shadow-sm);
-  max-height: calc(100vh - 154px);
+  max-height: calc(100vh - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -1486,7 +1493,7 @@ body.high-contrast .disclaimer-box {
 
 /* 右欄：獨立捲動醫療院所清單欄（點選區域只捲動右側清單，左側地圖完全不動！） */
 .results-panel {
-  max-height: calc(100vh - 154px);
+  max-height: calc(100vh - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 6px;
@@ -3030,18 +3037,31 @@ body.high-contrast .back-to-top-btn {
 }
 
 @media (max-width: 680px) {
+  /* 手機版保持三個一列橫向並排，精巧好點不卡畫面 */
   .primary-tabs-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
+    padding: 7px 0;
   }
 
   .primary-tab {
-    min-height: 46px;
-    justify-content: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 54px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .primary-tab .tab-icon {
+    font-size: 1.15rem;
   }
 
   .primary-tab.is-active::after {
-    margin-left: auto;
+    display: none;
   }
 
   .triage-card {

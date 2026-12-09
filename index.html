@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=19" />
+  <link rel="stylesheet" href="css/styles.css?v=20" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -62,25 +62,25 @@
         </div>
       </div>
     </div>
-
-    <!-- 明顯分頁索引列：首頁 / AI 症狀評估 / 全台醫院地圖 -->
-    <nav class="primary-tabs-bar" aria-label="主功能分頁索引">
-      <div class="container primary-tabs-inner" role="tablist">
-        <button type="button" class="primary-tab is-active" role="tab" id="tab-btn-home" data-tab="home" aria-selected="true" aria-controls="panel-home">
-          <span class="tab-icon" aria-hidden="true">🏠</span>
-          <span class="tab-text">首頁</span>
-        </button>
-        <button type="button" class="primary-tab" role="tab" id="tab-btn-triage" data-tab="triage" aria-selected="false" aria-controls="panel-triage">
-          <span class="tab-icon" aria-hidden="true">🩺</span>
-          <span class="tab-text">AI 症狀評估</span>
-        </button>
-        <button type="button" class="primary-tab" role="tab" id="tab-btn-explorer" data-tab="explorer" aria-selected="false" aria-controls="panel-explorer">
-          <span class="tab-icon" aria-hidden="true">🗺️</span>
-          <span class="tab-text">全台醫院地圖</span>
-        </button>
-      </div>
-    </nav>
   </header>
+
+  <!-- 獨立置頂分頁索引列：僅保留「首頁 / AI 症狀評估 / 全台醫院地圖」常駐頁頂（手機版三格並排一列） -->
+  <nav class="primary-tabs-bar" aria-label="主功能分頁索引">
+    <div class="container primary-tabs-inner" role="tablist">
+      <button type="button" class="primary-tab is-active" role="tab" id="tab-btn-home" data-tab="home" aria-selected="true" aria-controls="panel-home">
+        <span class="tab-icon" aria-hidden="true">🏠</span>
+        <span class="tab-text">首頁</span>
+      </button>
+      <button type="button" class="primary-tab" role="tab" id="tab-btn-triage" data-tab="triage" aria-selected="false" aria-controls="panel-triage">
+        <span class="tab-icon" aria-hidden="true">🩺</span>
+        <span class="tab-text">AI 症狀評估</span>
+      </button>
+      <button type="button" class="primary-tab" role="tab" id="tab-btn-explorer" data-tab="explorer" aria-selected="false" aria-controls="panel-explorer">
+        <span class="tab-icon" aria-hidden="true">🗺️</span>
+        <span class="tab-text">全台醫院地圖</span>
+      </button>
+    </div>
+  </nav>
 
   <main id="main-content">
     <!-- ==================== 分頁一：首頁（標題、介紹、安心就醫小幫手） ==================== -->
@@ -805,6 +805,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=18"></script>
+  <script type="module" src="js/app.js?v=20"></script>
 </body>
 </html>
