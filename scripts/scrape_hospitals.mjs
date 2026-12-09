@@ -1,15 +1,11 @@
-// 銀齡醫路通 — 全台醫院資料自動爬蟲更新腳本（每 6 小時自動同步衛福部健保署開放資料）
+// 就醫一路通 — 全台醫院與衛生所資料自動爬蟲更新腳本（每 6 小時同步衛福部健保署開放資料）
 //
 // 資料來源：衛生福利部中央健康保險署（NHIA Open Data）
 //   - 醫學中心：A21030000I-D21001-003
 //   - 區域醫院：A21030000I-D21002-005
 //   - 地區醫院：A21030000I-D21003-003
+//   - 醫療院所總表（含全台公立衛生所與官方權屬別）：A21030000I-D2100G-001
 // 執行頻率：透過 GitHub Actions（cron: 0 */6 * * *）每 6 小時執行一次
-// 功能：
-//   1. 抓取全台所有營業中健保特約醫學中心、區域醫院、地區醫院（約 470–490 間）
-//   2. 自動解析縣市、行政區（鄉鎮市區）、公私立別、完整診療科別、銀髮友善服務
-//   3. 合併精選醫院官方網路掛號網址，並為其餘院所提供健保署官方院所查詢與快速掛號入口
-//   4. 輸出 data/hospitals.json 與最近 20 次同步紀錄 data/scrape-log.json
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,11 +20,12 @@ const GEO_PATH = path.join(ROOT_DIR, 'data', 'geo', 'towns-10t.json');
 const OUTPUT_PATH = path.join(ROOT_DIR, 'data', 'hospitals.json');
 const LOG_PATH = path.join(ROOT_DIR, 'data', 'scrape-log.json');
 
-const NHIA_DATASETS = [
+const NHIA_HOSPITAL_DATASETS = [
   { level: '醫學中心', rId: 'A21030000I-D21001-003' },
   { level: '區域醫院', rId: 'A21030000I-D21002-005' },
   { level: '地區醫院', rId: 'A21030000I-D21003-003' }
 ];
+const NHIA_MASTER_RID = 'A21030000I-D2100G-001';
 
 const COUNTY_TO_REGION = {
   '基隆市': '北區', '臺北市': '北區', '新北市': '北區', '桃園市': '北區', '新竹市': '北區', '新竹縣': '北區',
@@ -38,7 +35,6 @@ const COUNTY_TO_REGION = {
   '澎湖縣': '離島', '金門縣': '離島', '連江縣': '離島'
 };
 
-// 將健保署科別名稱標準化，並對應到前端 AI 評估常用科別名稱
 const DEPT_NORMALIZE_MAP = {
   '家庭醫學科': '家醫科',
   '家醫科': '家醫科',
@@ -75,7 +71,6 @@ const DEPT_NORMALIZE_MAP = {
   '職業醫學科': '職業醫學科'
 };
 
-// 大型綜合醫院常見之內科細分專科補充（因健保署簡表多以「內科」統稱）
 const SUBSPECIALTY_FOR_LARGE = ['心臟內科', '胸腔內科', '腸胃肝膽科', '新陳代謝科', '腎臟內科'];
 
 function formatTaipeiTime(date) {
@@ -102,7 +97,6 @@ function normalizeText(str = '') {
     .trim();
 }
 
-// 完整支援雙引號與逗號的 CSV 解析器
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -154,7 +148,6 @@ function parseCsv(text) {
   });
 }
 
-// 載入內政部圖資中的合法 縣市 -> 鄉鎮市區 清單，供地址精準比對
 async function loadCountyTownMap() {
   const raw = await fs.readFile(GEO_PATH, 'utf8');
   const geo = JSON.parse(raw);
@@ -165,7 +158,6 @@ async function loadCountyTownMap() {
     if (!map[county]) map[county] = [];
     if (!map[county].includes(town)) map[county].push(town);
   }
-  // 較長區名優先比對（避免誤判）
   for (const k of Object.keys(map)) {
     map[k].sort((a, b) => b.length - a.length);
   }
@@ -205,7 +197,9 @@ function parseCountyAndTown(address, countyTownMap) {
   return { county: county || '臺北市', town: town || '' };
 }
 
-function inferOwnership(code, name) {
+function inferOwnership(code, name, ownerName = '') {
+  if (/公立|部立|市立|縣立|榮民|國軍|衛生所/.test(ownerName)) return '公立';
+  if (/私立|法人/.test(ownerName)) return '私立';
   const prefix = String(code || '').slice(0, 2);
   if (/^0[1-9]$/.test(prefix)) return '公立';
   if (/^(衛生福利部|國立|臺北市立|新北市立|桃園市立|臺中市立|臺南市立|高雄市立|基隆市立|連江縣立|榮民|國軍|三軍)/.test(name)) {
@@ -217,9 +211,8 @@ function inferOwnership(code, name) {
 function matchSeedRecord(nhiaName, county, seedHospitals) {
   const normName = normalizeText(nhiaName);
   const normCounty = normalizeCountyName(county);
-
-  // 1. 精準或包含比對（同縣市優先）
   const sameCounty = seedHospitals.filter((s) => normalizeCountyName(s.county) === normCounty);
+
   for (const s of sameCounty) {
     const sn = normalizeText(s.name);
     const ss = normalizeText(s.shortName || '');
@@ -248,24 +241,19 @@ function buildDepartments(rawDeptStr, level, seed) {
     if (mapped && mapped !== '不分科') deptSet.add(mapped);
   }
 
-  // 若有內科且為醫學中心／區域醫院，補充常見內科細分科別方便長輩與 AI 分診匹配
   if (deptSet.has('內科') && (level === '醫學中心' || level === '區域醫院')) {
     SUBSPECIALTY_FOR_LARGE.forEach((d) => deptSet.add(d));
   }
   if (level === '醫學中心') {
     deptSet.add('高齡醫學科');
   }
-
-  // 合併精選名冊中的科別
   if (seed?.departments) {
     seed.departments.forEach((d) => deptSet.add(d));
   }
-
   if (deptSet.size === 0) {
     deptSet.add('內科');
     deptSet.add('家醫科');
   }
-
   return Array.from(deptSet);
 }
 
@@ -288,25 +276,21 @@ function buildSeniorFeatures(rawServiceStr, departments, level, seed) {
   if (s.includes('血液透析')) {
     featSet.add('血液透析照護');
   }
-
   return Array.from(featSet);
 }
 
-async function fetchNhiaDataset(level, rId) {
+async function fetchNhiaCsv(rId) {
   const url = `https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=${rId}`;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: {
-        'User-Agent': 'SilverMedicalGuideBot/2.0 (Taiwan Senior Care Academic Project)'
-      }
+      headers: { 'User-Agent': 'MedicalGuideTaiwanBot/2.1 (Senior Care Academic Project)' }
     });
     if (!res.ok) throw new Error(`NHIA ${rId} HTTP ${res.status}`);
     const text = await res.text();
-    const rows = parseCsv(text);
-    return { level, rId, rows, ok: true };
+    return parseCsv(text);
   } finally {
     clearTimeout(timer);
   }
@@ -314,7 +298,7 @@ async function fetchNhiaDataset(level, rId) {
 
 async function main() {
   const startedAt = new Date();
-  console.log(`[銀齡醫路通爬蟲] 開始同步衛福部健保署全台醫院開放資料 (${formatTaipeiTime(startedAt)})`);
+  console.log(`[就醫一路通爬蟲] 開始同步衛福部健保署全台醫院與衛生所開放資料 (${formatTaipeiTime(startedAt)})`);
 
   const seedRaw = await fs.readFile(SEED_PATH, 'utf8');
   const seedData = JSON.parse(seedRaw);
@@ -330,33 +314,50 @@ async function main() {
       throw new Error('SKIP_NETWORK enabled');
     }
 
-    const fetched = await Promise.all(
-      NHIA_DATASETS.map((d) => fetchNhiaDataset(d.level, d.rId))
-    );
+    const [hospDatasets, masterRows] = await Promise.all([
+      Promise.all(NHIA_HOSPITAL_DATASETS.map(async (d) => ({ ...d, rows: await fetchNhiaCsv(d.rId) }))),
+      fetchNhiaCsv(NHIA_MASTER_RID)
+    ]);
+
+    // 建立總表活躍院所索引（總表的「終止合約或歇業日期」為空白即代表確切營業中）
+    const activeMasterByCode = new Map();
+    const activeHealthCenters = [];
+    for (const row of masterRows) {
+      const code = (row['醫事機構代碼'] || '').trim();
+      const closed = (row['終止合約或歇業日期'] || '').trim();
+      if (!code || closed !== '') continue;
+      activeMasterByCode.set(code, row);
+
+      const tier = (row['特約類別'] || '').trim();
+      const name = (row['醫事機構名稱'] || '').trim();
+      const owner = (row['權屬別名稱'] || '').trim();
+      if (tier === '4' && (name.includes('衛生所') || owner.includes('衛生所'))) {
+        activeHealthCenters.push(row);
+      }
+    }
 
     const seenCodes = new Set();
-    const todayYmd = Number(
-      new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' })
-        .format(startedAt)
-        .replace(/-/g, '')
-    );
 
-    for (const ds of fetched) {
+    // 1. 匯入全台所有營業中醫院（醫學中心 / 區域醫院 / 地區醫院）
+    for (const ds of hospDatasets) {
       let activeCount = 0;
       for (const row of ds.rows) {
         const code = (row['醫事機構代碼'] || '').trim();
         const name = (row['醫事機構名稱'] || '').trim();
-        const closeDate = (row['終止合約或歇業日期'] || '').trim();
-        const isExpired = /^\d{8}$/.test(closeDate) && Number(closeDate) < todayYmd;
-        if (!code || !name || isExpired || seenCodes.has(code)) continue;
+        if (!code || !name || seenCodes.has(code)) continue;
+        // 若總表有資料，優先以總表營業狀態為準
+        const masterRow = activeMasterByCode.get(code);
+        if (activeMasterByCode.size > 0 && !masterRow) continue;
+
         seenCodes.add(code);
         activeCount++;
 
-        const address = normalizeText(row['地址'] || '');
+        const address = normalizeText(row['地址'] || masterRow?.['機構地址'] || '');
         const phone = (row['電話'] || '').trim();
         const { county, town } = parseCountyAndTown(address, countyTownMap);
         const region = COUNTY_TO_REGION[county] || '北區';
-        const ownership = inferOwnership(code, name);
+        const ownerName = masterRow?.['權屬別名稱'] || '';
+        const ownership = inferOwnership(code, name, ownerName);
         const seed = matchSeedRecord(name, county, seedHospitals);
         const departments = buildDepartments(row['診療科別'], ds.level, seed);
         const seniorFeatures = buildSeniorFeatures(row['服務項目'], departments, ds.level, seed);
@@ -384,11 +385,6 @@ async function main() {
           nhiDetailUrl,
           departments,
           seniorFeatures,
-          services: (row['服務項目'] || '')
-            .split(/[,，]/)
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .slice(0, 12),
           transitNote:
             seed?.transitNote ||
             `位於${county}${town}，建議就醫前可先致電 ${phone || '院所總機'} 確認無障礙入口與門診報到時間。`,
@@ -401,10 +397,60 @@ async function main() {
         });
       }
       datasetSummary.push({ level: ds.level, rId: ds.rId, count: activeCount });
-      console.log(`  ✓ ${ds.level} (${ds.rId})：${activeCount} 間營業中醫院`);
+      console.log(`  ✓ ${ds.level} (${ds.rId})：${activeCount} 間`);
     }
+
+    // 2. 匯入全台 347 間公立「衛生所」（補足偏鄉、離島與各鄉鎮市區在地銀髮照護站）
+    let hcCount = 0;
+    for (const row of activeHealthCenters) {
+      const code = (row['醫事機構代碼'] || '').trim();
+      const name = (row['醫事機構名稱'] || '').trim();
+      if (!code || !name || seenCodes.has(code)) continue;
+      seenCodes.add(code);
+      hcCount++;
+
+      const address = normalizeText(row['機構地址'] || '');
+      const areaCode = (row['電話區域號碼'] || '').trim();
+      const tel = (row['電話號碼'] || '').trim();
+      const phone = areaCode && tel ? `(${areaCode}) ${tel}` : tel || '請洽當地衛生所';
+      const { county, town } = parseCountyAndTown(address, countyTownMap);
+      const region = COUNTY_TO_REGION[county] || '北區';
+      const nhiDetailUrl = `https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=${encodeURIComponent(code)}`;
+      const regSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${name} 門診時間 掛號`)}`;
+
+      allHospitals.push({
+        id: code,
+        code,
+        name,
+        shortName: name,
+        county,
+        town: town || '市區',
+        region,
+        ownership: '公立',
+        level: '衛生所',
+        category: '公立基層衛生所',
+        address,
+        phone,
+        registrationPhone: phone,
+        websiteUrl: nhiDetailUrl,
+        registrationUrl: regSearchUrl,
+        hasDirectRegUrl: false,
+        nhiDetailUrl,
+        departments: ['家醫科', '內科', '高齡醫學科'],
+        seniorFeatures: ['居家照護服務', '無障礙友善'],
+        transitNote: `${county}${town}在地公立衛生所，提供長輩慢性病處方箋、疫苗接種、成人健檢與在地長照轉介服務。`,
+        crawler: {
+          status: 'online',
+          statusLabel: '健保署開放資料已同步',
+          source: `NHIA ${NHIA_MASTER_RID}`,
+          checkedAt: startedAt.toISOString()
+        }
+      });
+    }
+    datasetSummary.push({ level: '衛生所', rId: NHIA_MASTER_RID, count: hcCount });
+    console.log(`  ✓ 衛生所 (${NHIA_MASTER_RID})：${hcCount} 間`);
   } catch (err) {
-    console.warn(`[銀齡醫路通爬蟲] 無法連線健保署 API（${err.message}），改採備援基礎名冊`);
+    console.warn(`[就醫一路通爬蟲] 無法連線健保署 API（${err.message}），改採備援名冊`);
     sourceMode = 'seed-fallback';
     allHospitals = seedHospitals.map((h) => {
       const { county, town } = parseCountyAndTown(h.address, countyTownMap);
@@ -423,8 +469,7 @@ async function main() {
     });
   }
 
-  // 排序：醫學中心 > 區域醫院 > 地區醫院，同級依縣市與名稱排序
-  const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3 };
+  const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3, '衛生所': 4 };
   allHospitals.sort((a, b) => {
     const lr = (levelRank[a.level] || 9) - (levelRank[b.level] || 9);
     if (lr !== 0) return lr;
@@ -439,12 +484,13 @@ async function main() {
   const levelCounts = {
     '醫學中心': allHospitals.filter((h) => h.level === '醫學中心').length,
     '區域醫院': allHospitals.filter((h) => h.level === '區域醫院').length,
-    '地區醫院': allHospitals.filter((h) => h.level === '地區醫院').length
+    '地區醫院': allHospitals.filter((h) => h.level === '地區醫院').length,
+    '衛生所': allHospitals.filter((h) => h.level === '衛生所').length
   };
 
   const output = {
     meta: {
-      title: '銀齡醫路通 — 全台健保特約醫院資料庫',
+      title: '就醫一路通 — 全台健保特約醫院與衛生所資料庫',
       lastUpdated: finishedAt.toISOString(),
       lastUpdatedTaipei: formatTaipeiTime(finishedAt),
       nextScheduledUpdate: nextUpdate.toISOString(),
@@ -454,6 +500,7 @@ async function main() {
       sourceMode,
       datasets: datasetSummary,
       totalHospitals: allHospitals.length,
+      hospitalOnlyTotal: levelCounts['醫學中心'] + levelCounts['區域醫院'] + levelCounts['地區醫院'],
       levelCounts,
       countiesCovered: countiesSet.size,
       townsCovered: townsSet.size,
@@ -488,11 +535,11 @@ async function main() {
   await fs.writeFile(LOG_PATH, JSON.stringify(logs, null, 2) + '\n', 'utf8');
 
   console.log(
-    `[銀齡醫路通爬蟲] 完成！共同步 ${allHospitals.length} 間全台醫院（醫學中心 ${levelCounts['醫學中心']} / 區域 ${levelCounts['區域醫院']} / 地區 ${levelCounts['地區醫院']}），涵蓋 ${countiesSet.size} 縣市、${townsSet.size} 行政區，耗時 ${finishedAt.getTime() - startedAt.getTime()} ms`
+    `[就醫一路通爬蟲] 完成！共同步 ${allHospitals.length} 間全台院所（醫學中心 ${levelCounts['醫學中心']} / 區域 ${levelCounts['區域醫院']} / 地區 ${levelCounts['地區醫院']} / 衛生所 ${levelCounts['衛生所']}），涵蓋 ${countiesSet.size} 縣市、${townsSet.size} 行政區，耗時 ${finishedAt.getTime() - startedAt.getTime()} ms`
   );
 }
 
 main().catch((err) => {
-  console.error('[銀齡醫路通爬蟲] 發生錯誤：', err);
+  console.error('[就醫一路通爬蟲] 發生錯誤：', err);
   process.exit(1);
 });

@@ -1,5 +1,5 @@
-// 銀齡醫路通 — 內政部標準圖資（TopoJSON）台灣 22 縣市與 368 鄉鎮市區可放大互動地圖模組
-// 零外部相依，內建精準 TopoJSON 解碼與等比例麥卡托自動投影，支援「全台灣總覽」與「縣市行政區放大檢視」
+// 就醫一路通 — 內政部標準圖資（TopoJSON）台灣 22 縣市與 368 鄉鎮市區大尺寸可放大互動地圖
+// 零外部相依，專為長輩加大台灣本島比例與字體清晰度，支援點擊縣市放大至各行政區
 
 export const REGIONS = [
   { name: '北區', counties: ['基隆市', '臺北市', '新北市', '桃園市', '新竹市', '新竹縣'] },
@@ -15,7 +15,6 @@ function normalizeCounty(name = '') {
   return String(name).trim().replace(/^台/, '臺');
 }
 
-/* ---------- 輕量級 TopoJSON 解碼器 ---------- */
 function decodeArcs(topology) {
   const { scale = [1, 1], translate = [0, 0] } = topology.transform || {};
   return topology.arcs.map((arc) => {
@@ -34,7 +33,7 @@ function stitchRing(arcIndices, decodedArcs) {
   for (const idx of arcIndices) {
     const pts = idx < 0 ? [...decodedArcs[~idx]].reverse() : decodedArcs[idx];
     for (let i = 0; i < pts.length; i++) {
-      if (ring.length > 0 && i === 0) continue; // 避免接合點重複
+      if (ring.length > 0 && i === 0) continue;
       ring.push(pts[i]);
     }
   }
@@ -51,10 +50,6 @@ function geometryToPolygons(geom, decodedArcs) {
   return [];
 }
 
-/**
- * 過濾遠離本島極端外礁（例如高雄市東沙／南沙、宜蘭釣魚台、基隆彭佳嶼），
- * 讓本島縣市放大時能漂亮佔滿畫布，不會被數百公里外的小島拉遠視角。
- */
 function filterRemoteIslets(countyName, polygons) {
   const filtered = polygons.filter((poly) => {
     const outer = poly[0];
@@ -68,9 +63,9 @@ function filterRemoteIslets(countyName, polygons) {
     const lon = lonSum / outer.length;
     const lat = latSum / outer.length;
 
-    if (countyName === '高雄市' && lat < 21.8) return false; // 排除東沙／南沙群島
-    if (countyName === '宜蘭縣' && lon > 122.15) return false; // 排除釣魚台列嶼
-    if (countyName === '基隆市' && lat > 25.32) return false; // 排除北方三島極遠外礁
+    if (countyName === '高雄市' && lat < 21.8) return false;
+    if (countyName === '宜蘭縣' && lon > 122.15) return false;
+    if (countyName === '基隆市' && lat > 25.32) return false;
     if (countyName === '屏東縣' && lat < 21.8) return false;
     return true;
   });
@@ -139,7 +134,6 @@ function polygonsToSvgPath(polygons, project) {
   return parts.join(' ');
 }
 
-// 取得最大多邊形（主區塊）的中心點與寬度，用於安放精準文字標籤
 function getLargestPolygonCenter(polygons, project) {
   let best = null;
   let bestArea = -1;
@@ -186,16 +180,14 @@ function getLargestPolygonCenter(polygons, project) {
   return best;
 }
 
-// 依據醫院數量回傳溫和的淺藍漸層色
 function getChoroplethClass(count) {
   if (count <= 0) return 'choropleth-0';
-  if (count <= 5) return 'choropleth-1';
-  if (count <= 15) return 'choropleth-2';
-  if (count <= 35) return 'choropleth-3';
+  if (count <= 10) return 'choropleth-1';
+  if (count <= 30) return 'choropleth-2';
+  if (count <= 60) return 'choropleth-3';
   return 'choropleth-4';
 }
 
-/* ---------- 載入並快取內政部圖資 ---------- */
 let cachedAtlas = null;
 
 export async function loadTaiwanAtlas() {
@@ -228,10 +220,6 @@ export async function loadTaiwanAtlas() {
   return cachedAtlas;
 }
 
-/**
- * 渲染全台灣 22 縣市地圖（或已選縣市的行政區放大地圖）
- * 注意：所有懸停資訊都透過 onHoverInfo 回呼更新在「地圖外獨立資訊列」，絕不遮擋地圖！
- */
 export function renderTaiwanGeoMap(container, {
   atlas,
   selectedCounty,
@@ -246,22 +234,22 @@ export function renderTaiwanGeoMap(container, {
   container.innerHTML = '';
 
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 460 560');
+  // 放大比例的寬敞畫布（540 x 650），讓台灣本島超大、長輩看字更清楚
+  svg.setAttribute('viewBox', '0 0 540 650');
   svg.setAttribute('class', 'taiwan-svg');
   svg.setAttribute('role', 'img');
 
-  /* ===== 模式 B：縣市放大地圖（顯示各鄉鎮市區） ===== */
+  /* ===== 模式 B：縣市放大地圖（顯示各行政區） ===== */
   if (selectedCounty && atlas.townsByCounty[selectedCounty]) {
     const towns = atlas.townsByCounty[selectedCounty];
     svg.setAttribute('aria-label', `${selectedCounty} 各行政區放大地圖`);
 
     const bounds = getPolygonsBounds(towns.map((t) => t.polygons));
-    const project = createProjector(bounds, { x: 24, y: 24, w: 412, h: 512 });
+    const project = createProjector(bounds, { x: 24, y: 24, w: 492, h: 602 });
 
     const shapesGroup = document.createElementNS(ns, 'g');
     const labelsGroup = document.createElementNS(ns, 'g');
 
-    // 依面積決定哪些行政區直接顯示常駐文字（避免極密區域文字重疊）
     towns.forEach((t) => {
       const count = townCounts[t.town] || 0;
       const isSelected = selectedTown === t.town;
@@ -277,12 +265,12 @@ export function renderTaiwanGeoMap(container, {
       path.setAttribute('tabindex', '0');
       path.setAttribute('role', 'button');
       path.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-      path.setAttribute('aria-label', `${selectedCounty}${t.town}，符合 ${count} 間醫院`);
+      path.setAttribute('aria-label', `${selectedCounty}${t.town}，符合 ${count} 間醫療院所`);
 
       const notifyHover = () => {
         onHoverInfo({
           title: `${selectedCounty}・${t.town}`,
-          detail: count > 0 ? `符合 ${count} 間醫院（點擊篩選此行政區）` : '此行政區目前無符合條件醫院'
+          detail: count > 0 ? `符合 ${count} 間院所（點擊篩選此行政區）` : '此行政區目前無符合條件院所'
         });
       };
 
@@ -300,20 +288,19 @@ export function renderTaiwanGeoMap(container, {
 
       shapesGroup.appendChild(path);
 
-      // 在面積足夠或有醫院／已選取的行政區顯示清楚區名
-      if (center && (center.w >= 26 || isSelected || (count > 0 && center.w >= 18))) {
+      if (center && (center.w >= 28 || isSelected || (count > 0 && center.w >= 20))) {
         const text = document.createElementNS(ns, 'text');
         text.setAttribute('x', center.x.toFixed(1));
-        text.setAttribute('y', (center.y + 3).toFixed(1));
+        text.setAttribute('y', (center.y + 4).toFixed(1));
         text.setAttribute('text-anchor', 'middle');
         text.setAttribute('class', `map-label town-label${isSelected ? ' is-selected' : ''}`);
         text.textContent = t.town;
         labelsGroup.appendChild(text);
 
-        if (count > 0 && center.h >= 28) {
+        if (count > 0 && center.h >= 30) {
           const countText = document.createElementNS(ns, 'text');
           countText.setAttribute('x', center.x.toFixed(1));
-          countText.setAttribute('y', (center.y + 15).toFixed(1));
+          countText.setAttribute('y', (center.y + 19).toFixed(1));
           countText.setAttribute('text-anchor', 'middle');
           countText.setAttribute('class', `map-count-label${isSelected ? ' is-selected' : ''}`);
           countText.textContent = `${count}間`;
@@ -328,24 +315,24 @@ export function renderTaiwanGeoMap(container, {
     return;
   }
 
-  /* ===== 模式 A：全台灣 22 縣市總覽地圖 ===== */
-  svg.setAttribute('aria-label', '全台灣 22 縣市標準互動地圖');
+  /* ===== 模式 A：全台灣 22 縣市大尺寸總覽地圖 ===== */
+  svg.setAttribute('aria-label', '全台灣 22 縣市大尺寸標準互動地圖');
 
   const mainCounties = atlas.counties.filter((c) => !INSET_COUNTIES.includes(c.county));
   const mainBounds = getPolygonsBounds(mainCounties.map((c) => c.polygons));
-  const mainProject = createProjector(mainBounds, { x: 130, y: 18, w: 314, h: 524 });
+  // 台灣本島大幅放大，佔據主要視覺空間
+  const mainProject = createProjector(mainBounds, { x: 118, y: 12, w: 412, h: 626 });
 
   const insetFramesGroup = document.createElementNS(ns, 'g');
   const shapesGroup = document.createElementNS(ns, 'g');
   const labelsGroup = document.createElementNS(ns, 'g');
 
-  // 本島 19 縣市
   const labelOffsets = {
     '臺北市': { dx: 0, dy: -2 },
-    '新北市': { dx: 6, dy: 16 },
-    '基隆市': { dx: 14, dy: -8 },
-    '新竹市': { dx: -14, dy: -2 },
-    '嘉義市': { dx: -14, dy: -2 }
+    '新北市': { dx: 8, dy: 20 },
+    '基隆市': { dx: 20, dy: -10 },
+    '新竹市': { dx: -18, dy: -2 },
+    '嘉義市': { dx: -18, dy: -2 }
   };
 
   mainCounties.forEach((c) => {
@@ -358,12 +345,12 @@ export function renderTaiwanGeoMap(container, {
     path.setAttribute('class', `map-shape county-shape ${getChoroplethClass(count)}`);
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
-    path.setAttribute('aria-label', `${c.county}，符合 ${count} 間醫院，點擊放大顯示各行政區`);
+    path.setAttribute('aria-label', `${c.county}，符合 ${count} 間醫療院所，點擊放大顯示各行政區`);
 
     const notifyHover = () => {
       onHoverInfo({
         title: c.county,
-        detail: `符合 ${count} 間醫院（點擊放大查看各行政區）`
+        detail: `符合 ${count} 間醫療院所（點擊放大查看各行政區）`
       });
     };
 
@@ -385,7 +372,7 @@ export function renderTaiwanGeoMap(container, {
       const off = labelOffsets[c.county] || { dx: 0, dy: 0 };
       const text = document.createElementNS(ns, 'text');
       text.setAttribute('x', (center.x + off.dx).toFixed(1));
-      text.setAttribute('y', (center.y + off.dy + 3).toFixed(1));
+      text.setAttribute('y', (center.y + off.dy + 4).toFixed(1));
       text.setAttribute('text-anchor', 'middle');
       text.setAttribute('class', 'map-label county-label');
       text.textContent = c.county.replace(/[縣市]$/, '');
@@ -393,11 +380,11 @@ export function renderTaiwanGeoMap(container, {
     }
   });
 
-  // 左側離島標準圖資視窗（連江、金門、澎湖）
+  // 左側離島視窗（緊湊俐落配置於台灣海峽留白處，不擠壓本島大小）
   const insetSpecs = [
-    { county: '連江縣', title: '連江 (馬祖)', box: { x: 14, y: 30, w: 102, h: 92 } },
-    { county: '金門縣', title: '金門縣', box: { x: 14, y: 140, w: 102, h: 96 } },
-    { county: '澎湖縣', title: '澎湖縣', box: { x: 14, y: 254, w: 102, h: 122 } }
+    { county: '連江縣', title: '連江', box: { x: 10, y: 24, w: 106, h: 104 } },
+    { county: '金門縣', title: '金門', box: { x: 10, y: 146, w: 106, h: 108 } },
+    { county: '澎湖縣', title: '澎湖', box: { x: 10, y: 274, w: 106, h: 136 } }
   ];
 
   insetSpecs.forEach((spec) => {
@@ -416,7 +403,7 @@ export function renderTaiwanGeoMap(container, {
     const notifyHover = () => {
       onHoverInfo({
         title: spec.county,
-        detail: `符合 ${count} 間醫院（點擊放大查看各鄉鎮）`
+        detail: `符合 ${count} 間醫療院所（點擊放大查看各鄉鎮）`
       });
     };
 
@@ -430,7 +417,7 @@ export function renderTaiwanGeoMap(container, {
       x: spec.box.x + 12,
       y: spec.box.y + 10,
       w: spec.box.w - 24,
-      h: spec.box.h - 34
+      h: spec.box.h - 38
     });
 
     const path = document.createElementNS(ns, 'path');
@@ -438,7 +425,7 @@ export function renderTaiwanGeoMap(container, {
     path.setAttribute('class', `map-shape county-shape ${getChoroplethClass(count)}`);
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
-    path.setAttribute('aria-label', `${spec.county}，符合 ${count} 間醫院，點擊放大`);
+    path.setAttribute('aria-label', `${spec.county}，符合 ${count} 間醫療院所，點擊放大`);
     path.addEventListener('mouseenter', notifyHover);
     path.addEventListener('focus', notifyHover);
     path.addEventListener('mouseleave', () => onHoverInfo(null));
@@ -454,7 +441,7 @@ export function renderTaiwanGeoMap(container, {
 
     const lbl = document.createElementNS(ns, 'text');
     lbl.setAttribute('x', (spec.box.x + spec.box.w / 2).toFixed(1));
-    lbl.setAttribute('y', (spec.box.y + spec.box.h - 8).toFixed(1));
+    lbl.setAttribute('y', (spec.box.y + spec.box.h - 10).toFixed(1));
     lbl.setAttribute('text-anchor', 'middle');
     lbl.setAttribute('class', 'map-label inset-title-label');
     lbl.textContent = `${spec.title} (${count})`;

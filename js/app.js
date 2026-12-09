@@ -49,6 +49,14 @@ const el = {
   statCenterCount: document.getElementById('statCenterCount'),
   statRegionalCount: document.getElementById('statRegionalCount'),
   statDistrictCount: document.getElementById('statDistrictCount'),
+  statHealthCenterCount: document.getElementById('statHealthCenterCount'),
+
+  // 開場歡迎動畫
+  splashScreen: document.getElementById('splashScreen'),
+  skipSplashBtn: document.getElementById('skipSplashBtn'),
+  splashBarFill: document.getElementById('splashBarFill'),
+  splashProgressBar: document.getElementById('splashProgressBar'),
+  splashPercent: document.getElementById('splashPercent'),
 
   // AI 症狀評估
   symptomCategoryTabs: document.getElementById('symptomCategoryTabs'),
@@ -254,16 +262,20 @@ function renderMetaBadges() {
   const m = state.meta || {};
   const total = m.totalHospitals || state.hospitals.length;
   const counties = m.countiesCovered || 22;
+  const towns = m.townsCovered || 363;
   const lc = m.levelCounts || {};
   const updatedText = m.lastUpdatedTaipei || '已同步';
 
-  el.liveMetaText.textContent = `衛福部健保署即時名冊・涵蓋全台 ${counties} 縣市 ${total} 間醫院・每 6 小時自動更新（最新：${updatedText}）`;
+  el.liveMetaText.textContent = `衛福部健保署即時名冊・涵蓋全台 ${counties} 縣市 ${towns} 行政區・共 ${total} 間醫療院所・每 6 小時自動更新（最新：${updatedText}）`;
   el.lastUpdatedBadge.textContent = updatedText;
 
   el.statTotalHosp.textContent = `${total} 間`;
   el.statCenterCount.textContent = `${lc['醫學中心'] ?? state.hospitals.filter((h) => h.level === '醫學中心').length} 間`;
   el.statRegionalCount.textContent = `${lc['區域醫院'] ?? state.hospitals.filter((h) => h.level === '區域醫院').length} 間`;
   el.statDistrictCount.textContent = `${lc['地區醫院'] ?? state.hospitals.filter((h) => h.level === '地區醫院').length} 間`;
+  if (el.statHealthCenterCount) {
+    el.statHealthCenterCount.textContent = `${lc['衛生所'] ?? state.hospitals.filter((h) => h.level === '衛生所').length} 間`;
+  }
 }
 
 /* ---------- AI 症狀評估介面 ---------- */
@@ -675,7 +687,7 @@ function updateExplorerView() {
     ? countyMatched.filter((h) => h.town === state.selectedTown)
     : countyMatched;
 
-  const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3 };
+  const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3, '衛生所': 4 };
   filtered.sort((a, b) => {
     const lr = (levelRank[a.level] || 9) - (levelRank[b.level] || 9);
     if (lr !== 0) return lr;
@@ -705,6 +717,7 @@ function updateExplorerView() {
 function getLevelBadgeClass(level) {
   if (level === '醫學中心') return 'badge-level-center';
   if (level === '區域醫院') return 'badge-level-regional';
+  if (level === '衛生所') return 'badge-level-hc';
   return 'badge-level-district';
 }
 
@@ -741,7 +754,7 @@ function renderHospitalCards(list) {
         <div>
           <div class="card-badges">
             <span class="badge ${getLevelBadgeClass(h.level)}">${h.level}</span>
-            <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.ownership}醫院</span>
+            <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.level === '衛生所' ? '公立機關' : `${h.ownership}醫院`}</span>
             <span class="badge badge-county">${h.county}${h.town ? `・${h.town}` : ''}</span>
           </div>
           <h3 class="hospital-name">${h.name}</h3>
@@ -796,7 +809,7 @@ function openHospitalModal(h) {
   el.modalHospitalName.textContent = h.name;
   el.modalBadges.innerHTML = `
     <span class="badge ${getLevelBadgeClass(h.level)}">${h.level}</span>
-    <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.ownership}醫院</span>
+    <span class="badge ${h.ownership === '公立' ? 'badge-public' : 'badge-private'}">${h.level === '衛生所' ? '公立機關' : `${h.ownership}醫院`}</span>
     <span class="badge badge-county">${h.county} ${h.town || ''}（${h.region}）</span>
   `;
 
@@ -888,7 +901,9 @@ function openCrawlerModal() {
         local: '初始化同步'
       };
       const lc = log.levelCounts;
-      const dist = lc ? `醫中 ${lc['醫學中心']} / 區域 ${lc['區域醫院']} / 地區 ${lc['地區醫院']}` : `${log.onlineCount} 間`;
+      const dist = lc
+        ? `醫中 ${lc['醫學中心']} / 區域 ${lc['區域醫院']} / 地區 ${lc['地區醫院']}${lc['衛生所'] ? ` / 衛生所 ${lc['衛生所']}` : ''}`
+        : `${log.onlineCount} 間`;
       tr.innerHTML = `
         <td>${log.runAtTaipei}</td>
         <td>${log.totalHospitals} 間</td>
@@ -1076,20 +1091,121 @@ function bindEvents() {
     }
   });
 
-  // 右下角回到最上方小圓圈按鈕（常駐顯示，捲動後加強立體感）
-  const updateBackToTopStyle = () => {
+  // 右下角回到最上方小圓圈按鈕（向下滑動頁面才浮現）
+  const updateBackToTopVisibility = () => {
     if (!el.backToTopBtn) return;
-    el.backToTopBtn.classList.toggle('is-scrolled', window.scrollY > 120);
+    el.backToTopBtn.classList.toggle('is-visible', window.scrollY > 120);
   };
 
-  window.addEventListener('scroll', updateBackToTopStyle, { passive: true });
-  updateBackToTopStyle();
+  window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
+  updateBackToTopVisibility();
 
   if (el.backToTopBtn) {
     el.backToTopBtn.addEventListener('click', () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
+}
+
+/* ---------- 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形後往螢幕外散開 ---------- */
+function runWelcomeSplashAnimation() {
+  const splash = el.splashScreen;
+  if (!splash) {
+    document.body.classList.remove('splash-active');
+    return;
+  }
+
+  const chars = Array.from(splash.querySelectorAll('.splash-char'));
+  let cancelled = false;
+  let rafId = null;
+  const timers = [];
+
+  const finishSplash = () => {
+    if (cancelled) return;
+    cancelled = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    timers.forEach((t) => clearTimeout(t));
+    splash.classList.add('phase-exit');
+    document.body.classList.remove('splash-active');
+    setTimeout(() => {
+      splash.style.display = 'none';
+    }, 680);
+  };
+
+  if (el.skipSplashBtn) {
+    el.skipSplashBtn.addEventListener('click', finishSplash);
+  }
+
+  // 步驟 1：五字「就醫一路通」在正中央排成一列
+  const spacing = Math.min(86, Math.max(54, (window.innerWidth - 48) / 5));
+  chars.forEach((ch, idx) => {
+    const x = (idx - 2) * spacing;
+    ch.style.setProperty('--tx', `${x.toFixed(1)}px`);
+    ch.style.setProperty('--ty', '-38px');
+    ch.style.setProperty('--sc', '1');
+    ch.style.setProperty('--rot', '0deg');
+    ch.style.setProperty('--op', '1');
+  });
+
+  // 步驟 2：下方趴數條流暢從 0% 跑到 100%
+  const loadDuration = 1450;
+  const startTime = performance.now();
+
+  const tick = (now) => {
+    if (cancelled) return;
+    const raw = Math.min((now - startTime) / loadDuration, 1);
+    // 柔順加速再收尾到 100%
+    const eased = 1 - Math.pow(1 - raw, 2.2);
+    const pct = Math.round(eased * 100);
+
+    if (el.splashBarFill) el.splashBarFill.style.width = `${pct}%`;
+    if (el.splashPercent) el.splashPercent.textContent = `${pct}%`;
+    if (el.splashProgressBar) el.splashProgressBar.setAttribute('aria-valuenow', String(pct));
+
+    if (raw < 1) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      // 步驟 3（達 100%）：「就醫一路通」五字圍成圓形
+      const circleRadius = Math.min(112, Math.max(76, window.innerWidth * 0.24));
+      splash.classList.add('phase-circle');
+
+      chars.forEach((ch, idx) => {
+        const angleDeg = -90 + idx * 72; // 正五邊形均分圓周
+        const rad = (angleDeg * Math.PI) / 180;
+        const cx = Math.cos(rad) * circleRadius;
+        const cy = Math.sin(rad) * circleRadius;
+        ch.style.setProperty('--tx', `${cx.toFixed(1)}px`);
+        ch.style.setProperty('--ty', `${cy.toFixed(1)}px`);
+        ch.style.setProperty('--sc', '1.08');
+        ch.style.setProperty('--rot', `${(idx - 2) * 8}deg`);
+      });
+
+      // 步驟 4：停留片刻展示圓形後，五字沿圓周放射狀往螢幕外散開！
+      const burstTimer = setTimeout(() => {
+        if (cancelled) return;
+        splash.classList.add('phase-burst');
+        const burstRadius = Math.max(window.innerWidth, window.innerHeight) * 0.92;
+
+        chars.forEach((ch, idx) => {
+          const angleDeg = -90 + idx * 72;
+          const rad = (angleDeg * Math.PI) / 180;
+          const bx = Math.cos(rad) * burstRadius;
+          const by = Math.sin(rad) * burstRadius;
+          ch.style.setProperty('--tx', `${bx.toFixed(1)}px`);
+          ch.style.setProperty('--ty', `${by.toFixed(1)}px`);
+          ch.style.setProperty('--sc', '1.45');
+          ch.style.setProperty('--rot', `${angleDeg + 110}deg`);
+          ch.style.setProperty('--op', '0');
+        });
+
+        const exitTimer = setTimeout(finishSplash, 480);
+        timers.push(exitTimer);
+      }, 720);
+      timers.push(burstTimer);
+    }
+  };
+
+  rafId = requestAnimationFrame(tick);
 }
 
 function init() {
@@ -1111,6 +1227,7 @@ function init() {
   });
   window.scrollTo(0, 0);
 
+  runWelcomeSplashAnimation();
   loadData();
 }
 

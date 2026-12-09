@@ -3,28 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>銀齡醫路通｜全台銀髮友善醫院地圖、AI 症狀評估與官方掛號導航</title>
-  <meta name="description" content="專為銀髮族與照護家屬設計的全台 449 間醫院導航網站：整合首頁安心就醫小幫手、AI 症狀科別評估、內政部標準台灣 22 縣市與 368 行政區放大地圖、公私立與評鑑層級篩選，每 6 小時自動同步衛福部健保署開放資料。" />
+  <title>就醫一路通｜全台銀髮友善醫院地圖、AI 症狀評估與官方掛號導航</title>
+  <meta name="description" content="就醫一路通：專為銀髮族與照護家屬設計的全台近 800 間醫院與衛生所導航網站，整合首頁安心就醫小幫手、AI 症狀科別評估、內政部標準台灣 22 縣市與 368 行政區放大地圖，每 6 小時自動同步衛福部健保署開放資料。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
 </head>
-<body>
+<body class="splash-active">
+  <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
+  <div id="splashScreen" class="splash-screen" role="dialog" aria-label="就醫一路通歡迎動畫">
+    <button type="button" id="skipSplashBtn" class="splash-skip-btn">略過動畫 ✕</button>
+    <div class="splash-stage">
+      <div class="splash-circle-halo" aria-hidden="true"></div>
+      <div class="splash-chars" id="splashChars" aria-label="就醫一路通">
+        <span class="splash-char" data-idx="0">就</span>
+        <span class="splash-char" data-idx="1">醫</span>
+        <span class="splash-char" data-idx="2">一</span>
+        <span class="splash-char" data-idx="3">路</span>
+        <span class="splash-char" data-idx="4">通</span>
+      </div>
+      <div class="splash-progress-wrap" id="splashProgressWrap">
+        <p class="splash-tagline">全台銀髮友善醫療導航平台</p>
+        <div class="splash-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="splashProgressBar">
+          <div class="splash-bar-fill" id="splashBarFill"></div>
+        </div>
+        <div class="splash-percent" id="splashPercent">0%</div>
+      </div>
+    </div>
+  </div>
+
   <a href="#main-content" class="skip-link">跳至主內容</a>
 
   <!-- 頂部導覽與高齡友善工具列 -->
   <header class="site-header">
     <div class="container header-top-row">
-      <a href="#home" class="brand-link" data-tab-trigger="home" aria-label="銀齡醫路通 首頁">
+      <a href="#home" class="brand-link" data-tab-trigger="home" aria-label="就醫一路通 首頁">
         <span class="brand-icon" aria-hidden="true">🏥</span>
         <div>
-          <div class="brand-title">銀齡醫路通</div>
+          <div class="brand-title">就醫一路通</div>
           <div class="brand-sub">全台銀髮友善醫院地圖 × AI 症狀導診</div>
         </div>
       </a>
 
-      <!-- 右上角高齡友善工具列（字體放大、高對比、爬蟲狀態） -->
       <div class="header-right-tools">
         <button type="button" id="openCrawlerModalBtn" class="crawler-status-pill" title="查看每 6 小時自動爬蟲更新紀錄">
           <span class="pulse-dot" aria-hidden="true"></span>
@@ -68,15 +89,14 @@
         <div class="container">
           <div class="live-meta-pill">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <span id="liveMetaText">正在載入衛福部健保署全台醫院最新資料…</span>
+            <span id="liveMetaText">正在載入衛福部健保署全台醫院與衛生所最新資料…</span>
           </div>
 
-          <h1 class="home-title">銀齡醫路通<br /><span class="title-accent">陪長輩找對科別、看對醫院的安心導航</span></h1>
+          <h1 class="home-title">就醫一路通<br /><span class="title-accent">陪長輩找對科別、看對醫院的安心導航</span></h1>
           <p class="home-intro-text">
-            專為銀髮長輩與照護家屬打造的醫療查詢平台。不知道身體不適要掛哪一科？先用 <strong>AI 症狀評估</strong> 幫您初步分診；想找住家附近的公立／私立或各級醫院？打開 <strong>全台醫院地圖</strong>，涵蓋全台灣 22 縣市與各行政區醫院，並每 6 小時自動同步衛福部健保署最新開放資料，讓長輩就醫不再迷路。
+            專為銀髮長輩與照護家屬打造的醫療查詢平台。不知道身體不適要掛哪一科？先用 <strong>AI 症狀評估</strong> 幫您初步分診；想找住家附近的公立／私立醫院或在地衛生所？打開 <strong>全台醫院地圖</strong>，完整收錄衛福部健保署全台營業中醫院與公立衛生所，涵蓋 22 縣市與各鄉鎮市區，並每 6 小時自動同步最新開放資料。
           </p>
 
-          <!-- 兩大核心入口卡片 -->
           <div class="home-entry-grid">
             <button type="button" class="entry-card" data-tab-trigger="triage">
               <div class="entry-icon-wrap">🩺</div>
@@ -91,17 +111,16 @@
               <div class="entry-icon-wrap">🗺️</div>
               <div class="entry-body">
                 <h2>探索全台醫院地圖</h2>
-                <p>點選台灣地圖放大檢視各縣市與行政區，完整收錄全台近 450 間醫學中心、區域及地區醫院，直連掛號官網。</p>
+                <p>點選大尺寸台灣地圖放大檢視各縣市與行政區，完整收錄全台近 800 間醫院與公立衛生所，直連掛號官網。</p>
                 <span class="entry-cta">開啟互動地圖 →</span>
               </div>
             </button>
           </div>
 
-          <!-- 全台即時數據摘要列 -->
           <div class="home-stats-bar" id="homeStatsBar">
             <div class="home-stat-item">
               <strong id="statTotalHosp">—</strong>
-              <span>全台營業中特約醫院</span>
+              <span>全台醫療院所總數</span>
             </div>
             <div class="home-stat-item">
               <strong id="statCenterCount">—</strong>
@@ -115,11 +134,15 @@
               <strong id="statDistrictCount">—</strong>
               <span>地區醫院</span>
             </div>
+            <div class="home-stat-item">
+              <strong id="statHealthCenterCount">—</strong>
+              <span>在地公立衛生所</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 銀髮族安心就醫小幫手（已移至首頁最上方區塊） -->
+      <!-- 銀髮族安心就醫小幫手 -->
       <div class="guide-section">
         <div class="container">
           <div class="guide-header">
@@ -133,7 +156,7 @@
               <div class="guide-icon" aria-hidden="true">🏥</div>
               <h3>看懂台灣分級醫療</h3>
               <ul>
-                <li><strong>地區醫院：</strong>離家近、部分負擔省、等待時間短，最適合慢性病領藥、復健與常見不適初診。</li>
+                <li><strong>衛生所／地區醫院：</strong>離家最近、費用省、等待短，最適合慢性病領藥、疫苗接種、復健與常見不適初診。</li>
                 <li><strong>區域醫院：</strong>專科與檢查設備齊全，適合需要進階影像檢查或高齡整合門診。</li>
                 <li><strong>醫學中心：</strong>專精急重症、罕見疾病與大型手術，建議由下層院所轉診更省時省荷包。</li>
               </ul>
@@ -212,7 +235,6 @@
               </button>
             </div>
 
-            <!-- AI 評估結果區 -->
             <div id="triageResultBox" class="triage-result" hidden aria-live="polite">
               <div id="emergencyBanner" class="emergency-banner" hidden role="alert">
                 <div class="emergency-icon" aria-hidden="true">🚨</div>
@@ -275,12 +297,12 @@
     <!-- ==================== 分頁三：全台醫院互動地圖與篩選 ==================== -->
     <section id="panel-explorer" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-explorer" hidden>
       <div class="page-section">
-        <div class="container">
+        <div class="container container-wide">
           <div class="section-heading">
             <div>
               <span class="section-tag">衛福部健保署全台名冊</span>
               <h1>全台醫院互動地圖與科別查詢</h1>
-              <p>點選台灣地圖任一縣市即可<strong>放大檢視該縣市各行政區</strong>；搭配公私立、評鑑類型與科別篩選，直接開啟醫院官方掛號網站。</p>
+              <p>左側地圖區可<strong>獨立上下捲動</strong>，點選任一縣市即<strong>放大顯示各行政區</strong>；右側可依公私立、醫院評鑑類型、衛生所與科別篩選並直連掛號官網。</p>
             </div>
             <div class="crawler-mini-card">
               <div>
@@ -296,11 +318,11 @@
           </div>
 
           <div class="explorer-layout">
-            <!-- 左欄：標準地理台灣地圖（支援點擊縣市放大至各行政區 + 獨立不擋圖資訊條） -->
+            <!-- 左欄：大尺寸獨立捲動台灣地圖（不跟著旁邊醫院清單一起捲動） -->
             <aside class="map-panel" aria-label="台灣縣市與行政區地圖選擇">
               <div class="map-panel-header">
                 <div>
-                  <h2 id="mapPanelTitle">全台灣 22 縣市地圖</h2>
+                  <h2 id="mapPanelTitle">全台灣 22 縣市標準地圖</h2>
                   <p id="selectedCountyStatus" class="county-status">目前檢視：<strong>全台灣 22 縣市</strong></p>
                 </div>
                 <button type="button" id="backToTaiwanBtn" class="btn btn-outline btn-sm" hidden>
@@ -308,10 +330,10 @@
                 </button>
               </div>
 
-              <!-- 獨立懸停資訊列：固定於地圖上方，絕不遮擋台灣地圖！ -->
+              <!-- 獨立懸停資訊列：固定於地圖正上方，絕不遮擋台灣地圖 -->
               <div id="mapHoverBanner" class="map-hover-banner" aria-live="polite">
                 <span class="hover-pin" aria-hidden="true">📍</span>
-                <div id="mapHoverContent">將滑鼠移至地圖縣市查看醫院家數，點擊縣市可放大顯示各行政區</div>
+                <div id="mapHoverContent">將滑鼠移至地圖縣市查看院所家數，點擊縣市可放大顯示各行政區</div>
               </div>
 
               <div class="map-stage" id="taiwanMapContainer">
@@ -319,30 +341,29 @@
               </div>
 
               <div class="map-legend">
-                <span><i class="legend-dot ch-1"></i>1–5間</span>
-                <span><i class="legend-dot ch-2"></i>6–15間</span>
-                <span><i class="legend-dot ch-3"></i>16–35間</span>
-                <span><i class="legend-dot ch-4"></i>36間+</span>
+                <span><i class="legend-dot ch-1"></i>1–10間</span>
+                <span><i class="legend-dot ch-2"></i>11–30間</span>
+                <span><i class="legend-dot ch-3"></i>31–60間</span>
+                <span><i class="legend-dot ch-4"></i>61間+</span>
                 <span><i class="legend-dot ch-sel"></i>已選取</span>
               </div>
 
-              <!-- 放大縣市時：顯示該縣市所有行政區快選按鈕；全台模式時：顯示 22 縣市快選按鈕 -->
               <div class="quick-region-box" id="quickRegionBox">
                 <div id="quickRegionTitle" class="quick-region-title">或直接點選縣市按鈕（手機／長輩好操作）：</div>
                 <div id="regionButtonsContainer" class="region-groups"></div>
               </div>
             </aside>
 
-            <!-- 右欄：多條件篩選 + 全台 449 間醫院清單 -->
+            <!-- 右欄：多條件篩選 + 全台 796 間院所清單 -->
             <div class="results-panel">
               <div class="filter-card" aria-label="醫院篩選條件">
                 <div class="filter-row-grid">
                   <div class="filter-group">
-                    <span class="filter-label">公私立醫院</span>
+                    <span class="filter-label">公私立院所</span>
                     <div class="segmented-control" id="ownershipFilter" role="group" aria-label="公私立篩選">
                       <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
-                      <button type="button" class="seg-btn" data-value="公立" aria-pressed="false">公立醫院</button>
-                      <button type="button" class="seg-btn" data-value="私立" aria-pressed="false">私立醫院</button>
+                      <button type="button" class="seg-btn" data-value="公立" aria-pressed="false">公立</button>
+                      <button type="button" class="seg-btn" data-value="私立" aria-pressed="false">私立</button>
                     </div>
                   </div>
 
@@ -353,6 +374,7 @@
                       <button type="button" class="seg-btn" data-value="醫學中心" aria-pressed="false">醫學中心</button>
                       <button type="button" class="seg-btn" data-value="區域醫院" aria-pressed="false">區域醫院</button>
                       <button type="button" class="seg-btn" data-value="地區醫院" aria-pressed="false">地區醫院</button>
+                      <button type="button" class="seg-btn" data-value="衛生所" aria-pressed="false">衛生所</button>
                     </div>
                   </div>
                 </div>
@@ -369,12 +391,12 @@
                   </div>
 
                   <div class="filter-group">
-                    <label for="searchKeywordInput" class="filter-label">搜尋醫院名稱、行政區或地址</label>
+                    <label for="searchKeywordInput" class="filter-label">搜尋院所名稱、行政區或地址</label>
                     <input
                       type="search"
                       id="searchKeywordInput"
                       class="text-control"
-                      placeholder="例如：臺大、長庚、慈濟、大安區、復健…"
+                      placeholder="例如：臺大、長庚、慈濟、衛生所、大安區…"
                     />
                   </div>
                 </div>
@@ -386,7 +408,7 @@
               </div>
 
               <div class="results-toolbar">
-                <div id="resultsCountText" class="results-count">正在載入醫院清單…</div>
+                <div id="resultsCountText" class="results-count">正在載入全台院所清單…</div>
                 <button type="button" id="resetAllFiltersBtn" class="btn btn-ghost btn-sm" hidden>
                   ↺ 重設全部篩選條件
                 </button>
@@ -394,17 +416,16 @@
 
               <div id="hospitalListContainer" class="hospital-grid" aria-live="polite"></div>
 
-              <!-- 分頁載入更多列 -->
               <div id="paginationBar" class="pagination-bar" hidden>
-                <button type="button" id="loadMoreBtn" class="btn btn-outline">載入更多醫院</button>
+                <button type="button" id="loadMoreBtn" class="btn btn-outline">載入更多院所</button>
                 <button type="button" id="showAllBtn" class="btn btn-ghost btn-sm">一次顯示全部</button>
               </div>
 
               <div id="emptyStateBox" class="empty-state" hidden>
                 <div class="empty-icon" aria-hidden="true">🔍</div>
-                <h3>目前條件下沒有符合的醫院</h3>
+                <h3>目前條件下沒有符合的醫療院所</h3>
                 <p>建議放寬「醫療院所類型」或取消部分條件，或點擊下方按鈕重新檢視。</p>
-                <button type="button" id="emptyResetBtn" class="btn btn-primary">顯示所有醫院</button>
+                <button type="button" id="emptyResetBtn" class="btn btn-primary">顯示所有院所</button>
               </div>
             </div>
           </div>
@@ -416,7 +437,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>銀齡醫路通 — 全台銀髮友善醫院導航平台</strong>
+        <strong>就醫一路通 — 全台銀髮友善醫院導航平台</strong>
         <p>銀髮產業專題網頁・採用衛福部健保署開放資料與內政部標準圖資，透過 GitHub Actions 每 6 小時自動同步更新。</p>
       </div>
       <div class="footer-links">
@@ -440,7 +461,7 @@
       <div class="modal-body">
         <div class="modal-info-grid">
           <div class="info-item">
-            <span class="info-label">📍 醫院地址</span>
+            <span class="info-label">📍 院所地址</span>
             <p id="modalAddress"></p>
           </div>
           <div class="info-item">
@@ -468,7 +489,7 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" id="modalSpeakBtn" class="btn btn-outline">🔊 語音唸出醫院資訊</button>
+        <button type="button" id="modalSpeakBtn" class="btn btn-outline">🔊 語音唸出院所資訊</button>
         <div class="modal-cta-group">
           <a id="modalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📍 Google 導航</a>
           <a id="modalWebsiteLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">🏛️ 官網／健保資訊 ↗</a>
@@ -496,7 +517,7 @@
           <p>
             本專案透過 <code>.github/workflows/update-hospitals.yml</code> 設定 <code>cron: '0 */6 * * *'</code>，
             於每日台北時間 <strong>02:00、08:00、14:00、20:00</strong> 自動啟動 <code>scripts/scrape_hospitals.mjs</code>，
-            向衛福部健保署開放資料 API 即時同步全台所有醫學中心、區域醫院與地區醫院名冊、診療科別與長照服務，並更新回 <code>data/hospitals.json</code>。
+            向衛福部健保署開放資料 API 即時同步全台所有營業中醫學中心、區域醫院、地區醫院與公立衛生所名冊，並更新回 <code>data/hospitals.json</code>。
           </p>
         </div>
 
@@ -526,7 +547,7 @@
     </div>
   </div>
 
-  <!-- 右下角回到最上方小圓圈按鈕 -->
+  <!-- 右下角回到最上方小圓圈按鈕（向下滑動頁面後才浮現） -->
   <button
     type="button"
     id="backToTopBtn"
@@ -538,6 +559,6 @@
     <span class="top-text">頂端</span>
   </button>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>
