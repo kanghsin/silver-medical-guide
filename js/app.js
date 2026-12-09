@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=17';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=18';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=17';
+} from './triage-engine.js?v=18';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -64,6 +64,10 @@ const el = {
   statRegionalCount: document.getElementById('statRegionalCount'),
   statDistrictCount: document.getElementById('statDistrictCount'),
   statHealthCenterCount: document.getElementById('statHealthCenterCount'),
+  homeLinkHealthText: document.getElementById('homeLinkHealthText'),
+  homeLastSyncText: document.getElementById('homeLastSyncText'),
+  homeOpenCrawlerBtn: document.getElementById('homeOpenCrawlerBtn'),
+  toastNotice: document.getElementById('toastNotice'),
 
   // 開場歡迎動畫
   splashScreen: document.getElementById('splashScreen'),
@@ -95,6 +99,8 @@ const el = {
   resultPrepTips: document.getElementById('resultPrepTips'),
   applyDeptToMapBtn: document.getElementById('applyDeptToMapBtn'),
   applyDeptNearMeBtn: document.getElementById('applyDeptNearMeBtn'),
+  shareTriageLineBtn: document.getElementById('shareTriageLineBtn'),
+  copyTriageBtn: document.getElementById('copyTriageBtn'),
   ctaDeptName: document.getElementById('ctaDeptName'),
   ctaNearDeptName: document.getElementById('ctaNearDeptName'),
   speakResultBtn: document.getElementById('speakResultBtn'),
@@ -113,6 +119,8 @@ const el = {
   mapHoverContent: document.getElementById('mapHoverContent'),
   mapSubZoomBar: document.getElementById('mapSubZoomBar'),
   toggleSubZoomBtn: document.getElementById('toggleSubZoomBtn'),
+  mobileJumpListBtn: document.getElementById('mobileJumpListBtn'),
+  mobileJumpCount: document.getElementById('mobileJumpCount'),
   taiwanMapContainer: document.getElementById('taiwanMapContainer'),
   quickRegionTitle: document.getElementById('quickRegionTitle'),
   regionButtonsContainer: document.getElementById('regionButtonsContainer'),
@@ -145,6 +153,8 @@ const el = {
   modalDeptDetailBox: document.getElementById('modalDeptDetailBox'),
   modalCrawlerInfo: document.getElementById('modalCrawlerInfo'),
   modalSpeakBtn: document.getElementById('modalSpeakBtn'),
+  modalShareLineBtn: document.getElementById('modalShareLineBtn'),
+  modalCopyInfoBtn: document.getElementById('modalCopyInfoBtn'),
   modalMapLink: document.getElementById('modalMapLink'),
   modalWebsiteLink: document.getElementById('modalWebsiteLink'),
   modalRegLink: document.getElementById('modalRegLink'),
@@ -234,6 +244,65 @@ function stopSpeech() {
   el.stopSpeechBtn.hidden = true;
 }
 
+/* ---------- 輕量 Toast 與「傳給家人（LINE 分享／複製資訊）」 ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  if (!el.toastNotice) return;
+  el.toastNotice.textContent = msg;
+  el.toastNotice.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.toastNotice.hidden = true;
+  }, 2800);
+}
+
+function shareViaLine(text) {
+  const url = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function copyShareText(text, successMsg = '✓ 已複製資訊，可直接貼到 LINE 傳給家人！') {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast(successMsg);
+  }
+}
+
+function buildHospitalShareMessage(h) {
+  const lines = [
+    '【就醫一路通・請家人協助掛號】',
+    `🏥 院所：${h.name}（${h.level}／${h.ownership}）`,
+    `📍 地址：${h.address}`,
+    `📞 掛號專線：${h.registrationPhone}`,
+    `🌐 掛號／官網：${h.registrationUrl}`
+  ];
+  if (state.department && state.department !== '全部') {
+    lines.push(`🩺 預計掛號科別：${state.department}`);
+  }
+  return lines.join('\n');
+}
+
+function buildTriageShareMessage(r) {
+  const symptoms = r.matchedLabels?.length
+    ? r.matchedLabels.join('、')
+    : (el.symptomInput.value.trim() || '身體不適');
+  return [
+    '【就醫一路通・AI 症狀科別評估】',
+    `📝 目前不適：${symptoms}`,
+    `🩺 建議掛號科別：${r.primaryDept}${r.secondaryDepts?.length ? `（另可參考：${r.secondaryDepts.join('、')}）` : ''}`,
+    `🏥 就醫建議：${r.info.levelAdvice}`,
+    `🔗 立即查詢附近醫院：https://kanghsin.github.io/silver-medical-guide/`
+  ].join('\n');
+}
+
 /* ---------- 高齡友善顯示工具（✅ 正確套用於 document.documentElement <html>） ---------- */
 function applyFontSize(size) {
   const root = document.documentElement;
@@ -321,6 +390,17 @@ function renderMetaBadges() {
   el.statDistrictCount.textContent = `${lc['地區醫院'] ?? state.hospitals.filter((h) => h.level === '地區醫院').length} 間`;
   if (el.statHealthCenterCount) {
     el.statHealthCenterCount.textContent = `${lc['衛生所'] ?? state.hospitals.filter((h) => h.level === '衛生所').length} 間`;
+  }
+
+  // 三-2：更新首頁自動巡檢品質視覺化數據
+  const lh = m.linkHealth;
+  if (el.homeLinkHealthText) {
+    el.homeLinkHealthText.textContent = lh
+      ? `實測 ${lh.totalUniqueChecked} 個官方網址・${lh.healthyCount + lh.protectedCount} 個連線可用（${lh.autoHealedCount} 間異常已自動保護）`
+      : `涵蓋全台 ${counties} 縣市 ${towns} 行政區・零 Google 搜尋連結`;
+  }
+  if (el.homeLastSyncText) {
+    el.homeLastSyncText.textContent = `最新同步：${updatedText}（每 6 小時自動巡檢）`;
   }
 }
 
@@ -1009,6 +1089,9 @@ function updateExplorerView() {
       : '全台灣');
   const deptLabel = state.department !== '全部' ? `・科別【${state.department}】` : '';
   el.resultsCountText.textContent = `${areaLabel}${deptLabel}：共找到 ${filtered.length} 間符合院所`;
+  if (el.mobileJumpCount) {
+    el.mobileJumpCount.textContent = String(filtered.length);
+  }
 
   renderHospitalCards(filtered);
 }
@@ -1094,7 +1177,8 @@ function renderHospitalCards(list) {
       </div>
 
       <div class="card-actions">
-        <button type="button" class="btn btn-outline view-detail-btn">📋 查看完整科系與資訊</button>
+        <button type="button" class="btn btn-outline view-detail-btn">📋 查看科系與資訊</button>
+        <button type="button" class="btn btn-line btn-share-compact share-line-btn" title="透過 LINE 傳給家人協助掛號">💬 傳給家人</button>
         <a href="${h.registrationUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
           ${regBtnLabel}
         </a>
@@ -1102,6 +1186,7 @@ function renderHospitalCards(list) {
     `;
 
     card.querySelector('.view-detail-btn').addEventListener('click', () => openHospitalModal(h));
+    card.querySelector('.share-line-btn').addEventListener('click', () => shareViaLine(buildHospitalShareMessage(h)));
     el.hospitalListContainer.appendChild(card);
   });
 
@@ -1630,6 +1715,34 @@ function bindEvents() {
     });
   }
 
+  if (el.shareTriageLineBtn) {
+    el.shareTriageLineBtn.addEventListener('click', () => {
+      if (!state.lastEvaluation) return;
+      shareViaLine(buildTriageShareMessage(state.lastEvaluation));
+    });
+  }
+
+  if (el.copyTriageBtn) {
+    el.copyTriageBtn.addEventListener('click', () => {
+      if (!state.lastEvaluation) return;
+      copyShareText(buildTriageShareMessage(state.lastEvaluation), '✓ 已複製 AI 評估建議，可直接貼到 LINE 傳給家人！');
+    });
+  }
+
+  if (el.homeOpenCrawlerBtn) {
+    el.homeOpenCrawlerBtn.addEventListener('click', openCrawlerModal);
+  }
+
+  if (el.mobileJumpListBtn) {
+    el.mobileJumpListBtn.addEventListener('click', () => {
+      if (!el.resultsCountText) return;
+      const headerEl = document.querySelector('.site-header');
+      const offset = headerEl ? headerEl.getBoundingClientRect().height + 12 : 120;
+      const targetY = Math.max(0, window.scrollY + el.resultsCountText.getBoundingClientRect().top - offset);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+
   if (el.homeLocateBtn) {
     el.homeLocateBtn.addEventListener('click', () => {
       requestLocationAndRecommend({ switchToExplorer: true });
@@ -1780,7 +1893,7 @@ function bindEvents() {
   el.resetAllFiltersBtn.addEventListener('click', resetAll);
   el.emptyResetBtn.addEventListener('click', resetAll);
 
-  // Modal 朗讀與開關
+  // Modal 朗讀、LINE 分享、複製與開關
   el.modalSpeakBtn.addEventListener('click', () => {
     if (!currentModalHospital) return;
     const h = currentModalHospital;
@@ -1788,6 +1901,20 @@ function bindEvents() {
       `${h.name}，位於${h.address}，屬於${h.ownership}${h.level}。掛號專線為${h.registrationPhone}。${h.transitNote}`
     );
   });
+
+  if (el.modalShareLineBtn) {
+    el.modalShareLineBtn.addEventListener('click', () => {
+      if (!currentModalHospital) return;
+      shareViaLine(buildHospitalShareMessage(currentModalHospital));
+    });
+  }
+
+  if (el.modalCopyInfoBtn) {
+    el.modalCopyInfoBtn.addEventListener('click', () => {
+      if (!currentModalHospital) return;
+      copyShareText(buildHospitalShareMessage(currentModalHospital));
+    });
+  }
 
   el.openCrawlerModalBtn.addEventListener('click', openCrawlerModal);
   el.footerCrawlerBtn.addEventListener('click', openCrawlerModal);

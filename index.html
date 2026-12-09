@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=17" />
+  <link rel="stylesheet" href="css/styles.css?v=18" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -153,6 +153,16 @@
               <em class="stat-click-hint">查看統計清單 →</em>
             </button>
           </div>
+
+          <!-- 三-2：每 6 小時自動巡檢品質視覺化狀態列 -->
+          <div class="home-health-strip" id="homeHealthStrip">
+            <div class="health-strip-items">
+              <span class="health-badge health-ok">🛡️ 最近巡檢：0 個 404 死連</span>
+              <span class="health-metric" id="homeLinkHealthText">正在讀取最新自動巡檢數據…</span>
+              <span class="health-metric" id="homeLastSyncText">每 6 小時自動同步衛福部健保署</span>
+            </div>
+            <button type="button" id="homeOpenCrawlerBtn" class="btn btn-outline btn-sm">查看巡檢紀錄 →</button>
+          </div>
         </div>
       </div>
 
@@ -191,6 +201,61 @@
                 <a href="tel:165" class="hotline-item"><strong>165</strong> <span>反詐騙諮詢專線</span></a>
               </div>
             </article>
+          </div>
+
+          <!-- 二-4：台灣健保分級醫療門診部分負擔快查小卡 -->
+          <div class="copay-card" aria-label="台灣健保分級醫療部分負擔快查表">
+            <div class="copay-header">
+              <div>
+                <span class="section-tag">健保省錢指南</span>
+                <h3>💰 台灣健保「門診基本部分負擔」快查表</h3>
+                <p>小病先看衛生所或地區醫院，若需精密檢查再開立轉診單前往大醫院，省時又省荷包！</p>
+              </div>
+            </div>
+
+            <div class="copay-table-wrap">
+              <table class="copay-table">
+                <thead>
+                  <tr>
+                    <th>醫療院所層級</th>
+                    <th>直接前往就醫（未經轉診）</th>
+                    <th>持轉診單就醫（經轉診）</th>
+                    <th>最適合銀髮看診情境</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="badge badge-level-hc">衛生所／基層診所</span></td>
+                    <td><strong class="copay-price good">50 元</strong></td>
+                    <td>—</td>
+                    <td>慢性病領藥、公費疫苗、血壓追蹤、感冒初診</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge badge-level-district">地區醫院</span></td>
+                    <td><strong class="copay-price good">80 元</strong></td>
+                    <td><strong class="copay-price best">50 元</strong></td>
+                    <td>日常慢箋回診、復健物理治療、常見不適檢查</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge badge-level-regional">區域醫院</span></td>
+                    <td><strong class="copay-price mid">240 元</strong></td>
+                    <td><strong class="copay-price good">100 元</strong></td>
+                    <td>高齡整合門診、失智共照評估、進階影像檢驗</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge badge-level-center">醫學中心</span></td>
+                    <td><strong class="copay-price high">420 元</strong></td>
+                    <td><strong class="copay-price mid">170 元</strong></td>
+                    <td>急重症、複雜手術、重大疾病與專科會診</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="copay-note">
+              <strong>💡 銀髮族減免提醒：</strong>
+              持有<strong>重大傷病證明</strong>、<strong>榮民</strong>、<strong>低收入戶（福保）</strong>及<strong>百歲人瑞</strong>，依健保規定皆可免收門診基本部分負擔；實際掛號費依各院所公告為準。
+            </div>
           </div>
         </div>
       </div>
@@ -290,6 +355,12 @@
                 <button type="button" id="applyDeptNearMeBtn" class="btn btn-outline btn-lg">
                   📍 定位推薦離我最近的「<span id="ctaNearDeptName">高齡醫學科</span>」醫院
                 </button>
+                <button type="button" id="shareTriageLineBtn" class="btn btn-line btn-lg">
+                  💬 LINE 傳給家人
+                </button>
+                <button type="button" id="copyTriageBtn" class="btn btn-ghost">
+                  📋 複製評估給家人
+                </button>
               </div>
             </div>
 
@@ -340,6 +411,11 @@
                 <span class="hover-pin" aria-hidden="true">📍</span>
                 <div id="mapHoverContent">將滑鼠移至地圖縣市查看院所家數，點擊縣市可放大顯示各行政區</div>
               </div>
+
+              <!-- 三-1：手機／平板窄螢幕專用「直接跳到下方醫院清單」快捷鈕 -->
+              <button type="button" id="mobileJumpListBtn" class="btn btn-primary btn-sm mobile-jump-list-btn">
+                ⬇️ 直接查看下方院所清單（共 <span id="mobileJumpCount">—</span> 間）
+              </button>
 
               <!-- 政府地圖第二層放大控制列（新北市五股～中永和、臺中市中心、高雄市區專屬） -->
               <div id="mapSubZoomBar" class="map-subzoom-bar" hidden>
@@ -621,7 +697,11 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" id="modalSpeakBtn" class="btn btn-outline">🔊 語音唸出院所資訊</button>
+        <div class="modal-helper-group">
+          <button type="button" id="modalSpeakBtn" class="btn btn-outline btn-sm">🔊 語音朗讀</button>
+          <button type="button" id="modalShareLineBtn" class="btn btn-line btn-sm">💬 LINE 傳給家人</button>
+          <button type="button" id="modalCopyInfoBtn" class="btn btn-ghost btn-sm">📋 複製資訊</button>
+        </div>
         <div class="modal-cta-group">
           <a id="modalMapLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📍 Google 導航</a>
           <a id="modalWebsiteLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">🏛️ 官網／健保資訊 ↗</a>
@@ -712,6 +792,9 @@
     })();
   </script>
 
-  <script type="module" src="js/app.js?v=17"></script>
+  <!-- 輕量操作回饋 Toast（例如複製成功） -->
+  <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>
