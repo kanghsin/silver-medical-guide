@@ -1002,8 +1002,30 @@ body.high-contrast .copay-header h3 {
 .copay-price.mid  { color: #b45309; }
 .copay-price.high { color: #c53030; }
 
+.fee-sub {
+  display: inline-block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.fee-save {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: #e6f7ee;
+  color: #0f7a52;
+}
+
 body.high-contrast .copay-price {
   color: #ffd60a;
+}
+
+body.high-contrast .fee-save {
+  background: #00381a;
+  color: #69f0ae;
 }
 
 .copay-note {
