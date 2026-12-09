@@ -1,5 +1,14 @@
 [
   {
+    "runAt": "2026-12-09T12:13:33.980Z",
+    "runAtTaipei": "2026/12/09 20:13:33",
+    "totalHospitals": 58,
+    "onlineCount": 12,
+    "protectedCount": 23,
+    "durationMs": 37848,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-09T12:06:01.717Z",
     "runAtTaipei": "2026/12/09 20:06:01",
     "totalHospitals": 58,

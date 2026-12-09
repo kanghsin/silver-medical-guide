@@ -1,17 +1,17 @@
 {
   "meta": {
     "title": "銀齡醫路通 — 全台銀髮友善醫院資料庫",
-    "lastUpdated": "2026-12-09T12:06:01.717Z",
-    "lastUpdatedTaipei": "2026/12/09 20:06:01",
-    "nextScheduledUpdate": "2026-12-09T18:06:01.717Z",
-    "nextScheduledUpdateTaipei": "2026/12/10 02:06:01",
+    "lastUpdated": "2026-12-09T12:13:33.980Z",
+    "lastUpdatedTaipei": "2026/12/09 20:13:33",
+    "nextScheduledUpdate": "2026-12-09T18:13:33.980Z",
+    "nextScheduledUpdateTaipei": "2026/12/10 02:13:33",
     "updateIntervalHours": 6,
     "cronSchedule": "0 */6 * * *",
     "totalHospitals": 58,
     "countiesCovered": 22,
-    "onlineCount": 0,
-    "protectedCount": 0,
-    "durationMs": 24,
+    "onlineCount": 12,
+    "protectedCount": 23,
+    "durationMs": 37848,
     "sourceNote": "精選全台 22 縣市代表性公立與私立醫院（涵蓋醫學中心、區域醫院、地區醫院），含官方網路掛號連結與銀髮友善服務標記。"
   },
   "hospitals": [
@@ -55,12 +55,13 @@
       ],
       "transitNote": "捷運淡水信義線「台大醫院站」2 號出口直達，院區備有愛心輪椅借用與志工引導。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "臺大醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "臺大醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:12:56.173Z"
       }
     },
     {
@@ -105,12 +106,13 @@
       ],
       "transitNote": "捷運「石牌站」1 號出口設有醫院免費接駁車，約 5–10 分鐘一班，設有身障與高齡優先座。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "臺北榮總網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 286,
+        "pageTitle": "Just a moment...",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:12:56.218Z"
       }
     },
     {
@@ -153,12 +155,13 @@
       ],
       "transitNote": "捷運昆陽站、內湖站皆有公車及接駁專車直達院區正門。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "三軍總醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 690,
+        "pageTitle": "Attention Required! | Cloudflare",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:12:56.219Z"
       }
     },
     {
@@ -202,12 +205,13 @@
       ],
       "transitNote": "捷運「雙連站」2 號出口步行約 3 分鐘，路面平坦好推輪椅。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "臺北馬偕醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 1810,
+        "pageTitle": "臺北馬偕醫院官方掛號網",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:12:56.220Z"
       }
     },
     {
@@ -250,12 +254,13 @@
       ],
       "transitNote": "捷運「劍潭站」與「士林站」設有新光醫院免費接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "新光醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "新光醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:12:56.221Z"
       }
     },
     {
@@ -295,12 +300,13 @@
       ],
       "transitNote": "捷運「大安站」步行約 6 分鐘，仁愛路多線低地板公車直達，提供 65 歲以上長者友善櫃台。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "北市聯醫仁愛院區網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 2399,
+        "pageTitle": "網路掛號",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:12:56.223Z"
       }
     },
     {
@@ -344,12 +350,13 @@
       ],
       "transitNote": "捷運板南線「亞東醫院站」3 號出口直通，設有無障礙電梯與高齡友善候診區。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "亞東醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "亞東醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:12:56.512Z"
       }
     },
     {
@@ -392,12 +399,13 @@
       ],
       "transitNote": "捷運「景安站」與「永安市場站」均提供免費接駁車直達醫療大樓。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "雙和醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 2078,
+        "pageTitle": "找不到資源。",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:12:56.910Z"
       }
     },
     {
@@ -440,12 +448,13 @@
       ],
       "transitNote": "捷運「大坪林站」4 號出口可轉乘醫院免費接駁車或步行 8 分鐘。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "台北慈濟醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "台北慈濟醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:12:58.031Z"
       }
     },
     {
@@ -480,12 +489,13 @@
       ],
       "transitNote": "捷運「菜寮站」3 號出口步行 5 分鐘，門診等待時間相對精簡。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "新北聯醫三重院區網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "新北聯醫三重院區官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:12:58.989Z"
       }
     },
     {
@@ -530,12 +540,13 @@
       ],
       "transitNote": "基隆火車站、情人湖院區設有接駁班車，提供長者輪椅推送服務。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "基隆長庚醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 1126,
+        "pageTitle": "選擇看診醫院 - 長庚醫療財團法人 - 網路掛號系統",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:12:59.001Z"
       }
     },
     {
@@ -573,12 +584,13 @@
       ],
       "transitNote": "位處基隆市中心，多線市公車停靠醫院正門。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立基隆醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 1435,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:12:59.689Z"
       }
     },
     {
@@ -623,12 +635,13 @@
       ],
       "transitNote": "桃園機場捷運 A8「長庚醫院站」連通道步行 5 分鐘，院區備有免費接駁車往返桃園院區。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "林口長庚醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 164,
+        "pageTitle": "選擇看診醫院 - 長庚醫療財團法人 - 網路掛號系統",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:00.129Z"
       }
     },
     {
@@ -669,12 +682,13 @@
       ],
       "transitNote": "台鐵「內壢站」步行約 10 分鐘，或搭乘桃園公車 1 路直達院門口。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "部立桃園醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "部立桃園醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:00.295Z"
       }
     },
     {
@@ -708,12 +722,13 @@
       ],
       "transitNote": "鄰近南崁交流道，桃園火車站備有定時接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "敏盛綜合醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "敏盛綜合醫院官方網路掛號",
+        "errorCode": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+        "checkedAt": "2026-12-09T12:13:01.125Z"
       }
     },
     {
@@ -755,12 +770,13 @@
       ],
       "transitNote": "新竹火車站與生醫醫院竹北院區皆有免費接駁專車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "新竹臺大醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "新竹臺大醫院官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:01.782Z"
       }
     },
     {
@@ -796,12 +812,13 @@
       ],
       "transitNote": "光復路多班公車直達，一樓設有無障礙下車專區。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "新竹馬偕醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 1073,
+        "pageTitle": "新竹馬偕醫院官方掛號網",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:02.181Z"
       }
     },
     {
@@ -840,12 +857,13 @@
       ],
       "transitNote": "鄰近高鐵新竹站與台鐵六家站，備有院際免費接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "臺大生醫竹北院區網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "臺大生醫竹北院區官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:03.255Z"
       }
     },
     {
@@ -879,12 +897,13 @@
       ],
       "transitNote": "位於竹北市區核心地段，高鐵快捷公車可達。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "東元綜合醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 4930,
+        "pageTitle": "入口頁-東元醫療社團法人東元綜合醫院體系入口頁",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:04.174Z"
       }
     },
     {
@@ -924,12 +943,13 @@
       ],
       "transitNote": "竹南火車站與頭份市區備有醫療專車接送長輩。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "為恭紀念醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "為恭紀念醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:04.222Z"
       }
     },
     {
@@ -965,12 +985,13 @@
       ],
       "transitNote": "苗栗火車站轉乘新竹客運約 5 分鐘抵達大門。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立苗栗醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 3042,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:04.512Z"
       }
     },
     {
@@ -1015,12 +1036,13 @@
       ],
       "transitNote": "臺灣大道 300–310 號優化公車「榮總/東海大學站」下車即達，高齡醫學中心設備完善。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "臺中榮總網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 2764,
+        "pageTitle": "Pre-registration On-line",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:05.408Z"
       }
     },
     {
@@ -1065,12 +1087,13 @@
       ],
       "transitNote": "各醫療大樓間設有無障礙空橋及免費院區接駁車，並提供中西醫結合照護。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "中國附醫網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 3460,
+        "pageTitle": "錯誤",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:06.031Z"
       }
     },
     {
@@ -1112,12 +1135,13 @@
       ],
       "transitNote": "臺中捷運綠線及台鐵「大慶站」步行約 5 分鐘，交通極便利。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "中山附醫網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 4078,
+        "pageTitle": "ERROR: The request could not be satisfied",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:07.554Z"
       }
     },
     {
@@ -1154,12 +1178,13 @@
       ],
       "transitNote": "海線長輩就醫首選，備有多條海線社區免費醫療巡迴專車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "童綜合醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 3546,
+        "pageTitle": "CDNRAY 403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:08.173Z"
       }
     },
     {
@@ -1204,12 +1229,13 @@
       ],
       "transitNote": "彰化火車站備有定時免費接駁車，設有全人高齡照護與失智友善空間。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "彰化基督教醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 3821,
+        "pageTitle": "Request Rejected",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:08.295Z"
       }
     },
     {
@@ -1246,12 +1272,13 @@
       ],
       "transitNote": "彰化市中山路幹道，備有縣內多線免費愛心接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "彰化秀傳醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 3170,
+        "pageTitle": "404 - �䤣���ɮשΥؿ��C",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:09.105Z"
       }
     },
     {
@@ -1289,12 +1316,13 @@
       ],
       "transitNote": "服務南彰化鄉鎮，員林火車站與溪湖地區均有接駁專車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立彰化醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 3402,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:09.491Z"
       }
     },
     {
@@ -1333,12 +1361,13 @@
       ],
       "transitNote": "南投市中心，院內設有 85 歲以上高齡長者優先看診與批價禮遇。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立南投醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 1158,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:11.633Z"
       }
     },
     {
@@ -1375,12 +1404,13 @@
       ],
       "transitNote": "深耕大埔里長照與居家醫療，埔里轉運站備有接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "埔里基督教醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 1571,
+        "pageTitle": "埔里基督教醫院官方掛號網",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:11.978Z"
       }
     },
     {
@@ -1414,12 +1444,13 @@
       ],
       "transitNote": "竹山、鹿谷、集集社區備有長輩專屬免費醫療交通車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "竹山秀傳醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "竹山秀傳醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:12.116Z"
       }
     },
     {
@@ -1460,12 +1491,13 @@
       ],
       "transitNote": "斗六火車站與虎尾院區間備有免費接駁專車，結合臺大醫學中心遠距會診。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "臺大醫院雲林分院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "臺大醫院雲林分院官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:12.222Z"
       }
     },
     {
@@ -1500,12 +1532,13 @@
       ],
       "transitNote": "虎尾鎮中心，周邊鄉鎮備有巡迴免費就醫接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "若瑟醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 2331,
+        "pageTitle": "天主教若瑟醫療財團法人若瑟醫院",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:12.276Z"
       }
     },
     {
@@ -1550,12 +1583,13 @@
       ],
       "transitNote": "台鐵「嘉北站」步行約 5 分鐘，長照與居家服務評鑑優良。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "嘉義基督教醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "嘉義基督教醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:12.791Z"
       }
     },
     {
@@ -1593,12 +1627,13 @@
       ],
       "transitNote": "嘉義火車站設有定時接駁車，提供高齡友善慢箋領藥通道。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "聖馬爾定醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 5433,
+        "pageTitle": "404 - �䤣���ɮשΥؿ��C",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:12.893Z"
       }
     },
     {
@@ -1643,12 +1678,13 @@
       ],
       "transitNote": "高鐵嘉義站搭乘 BRT 免費公車約 10 分鐘直達醫療大樓門口。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "嘉義長庚醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 4810,
+        "pageTitle": "選擇看診醫院 - 長庚醫療財團法人 - 網路掛號系統",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:13.392Z"
       }
     },
     {
@@ -1686,12 +1722,13 @@
       ],
       "transitNote": "鄰近國道一號大林交流道，大林火車站及雲嘉鄉鎮均設有免費接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "大林慈濟醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.716Z"
+        "pageTitle": "大林慈濟醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:13.549Z"
       }
     },
     {
@@ -1734,12 +1771,13 @@
       ],
       "transitNote": "臺南火車站後站搭公車 5 分鐘，設有專屬「老人醫院籌備與高齡友善門診」。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "成大醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "成大醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:14.806Z"
       }
     },
     {
@@ -1784,12 +1822,13 @@
       ],
       "transitNote": "台鐵「大橋站」步行約 5 分鐘，設有無障礙空橋及多路線免費接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "奇美醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 4052,
+        "pageTitle": "IIS 10.0 詳細錯誤 - 404.0 - Not Found",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:18.203Z"
       }
     },
     {
@@ -1828,12 +1867,13 @@
       ],
       "transitNote": "臺南火車站前站步行 6 分鐘，與成大醫院合作醫師駐診，門診動線單純好走。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立臺南醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 4337,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:18.326Z"
       }
     },
     {
@@ -1878,12 +1918,13 @@
       ],
       "transitNote": "高鐵左營站搭公車或接駁車約 8 分鐘，南臺灣高齡醫學中心指標院所。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "高雄榮總網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 2892,
+        "pageTitle": "高雄榮民總醫院網路掛號系統",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:20.117Z"
       }
     },
     {
@@ -1928,12 +1969,13 @@
       ],
       "transitNote": "高雄捷運「衛武營站」、「鳳山西站」提供接駁公車直達大廳。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "高雄長庚醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 164,
+        "pageTitle": "選擇看診醫院 - 長庚醫療財團法人 - 網路掛號系統",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:20.793Z"
       }
     },
     {
@@ -1978,12 +2020,13 @@
       ],
       "transitNote": "高雄捷運紅線「後驛站」2 號出口有高醫免費接駁車直達。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "高醫附設醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "高醫附設醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:20.959Z"
       }
     },
     {
@@ -2022,12 +2065,13 @@
       ],
       "transitNote": "高鐵左營站、岡山、旗山等地皆設有義大醫療接駁巴士。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "義大醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 4800,
+        "pageTitle": "義大醫院官方掛號網",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:21.549Z"
       }
     },
     {
@@ -2065,12 +2109,13 @@
       ],
       "transitNote": "深耕屏東銀髮失智照護（大武町據點），屏東火車站備有接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "屏東基督教醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 4645,
+        "pageTitle": "屏基醫療財團法人屏東基督教醫院",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:22.255Z"
       }
     },
     {
@@ -2108,12 +2153,13 @@
       ],
       "transitNote": "全新無障礙智慧建築，屏東火車站提供免費接駁專車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "屏東榮總網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "屏東榮總官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:22.664Z"
       }
     },
     {
@@ -2143,12 +2189,13 @@
       ],
       "transitNote": "恆春半島在地就醫樞紐，恆春轉運站步行約 5 分鐘。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立恆春旅遊醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 2702,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:22.806Z"
       }
     },
     {
@@ -2189,12 +2236,13 @@
       ],
       "transitNote": "羅東火車站步行約 6 分鐘，設有蘭陽地區高齡復健與慢性病管理中心。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "羅東博愛醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "online",
+        "statusLabel": "掛號網連線正常",
+        "httpStatus": 200,
+        "latencyMs": 4031,
+        "pageTitle": "科別掛號｜羅東博愛醫院",
+        "hasRegistrationKeyword": true,
+        "checkedAt": "2026-12-09T12:13:23.009Z"
       }
     },
     {
@@ -2233,12 +2281,13 @@
       ],
       "transitNote": "宜蘭轉運站步行 3 分鐘即達，設有免費社區接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "陽明交大附醫網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "陽明交大附醫官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:24.305Z"
       }
     },
     {
@@ -2283,12 +2332,13 @@
       ],
       "transitNote": "花東唯一醫學中心，花蓮火車站設有定時接駁車與志工陪診服務。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "花蓮慈濟醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "花蓮慈濟醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:25.509Z"
       }
     },
     {
@@ -2325,12 +2375,13 @@
       ],
       "transitNote": "花蓮長照與銀髮送餐口碑院所，花蓮火車站與壽豐分院均有接駁車。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "花蓮門諾醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "花蓮門諾醫院官方網路掛號",
+        "errorCode": "AbortError",
+        "checkedAt": "2026-12-09T12:13:25.981Z"
       }
     },
     {
@@ -2360,12 +2411,13 @@
       ],
       "transitNote": "服務花蓮南區長輩，玉里火車站步行約 8 分鐘。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "北榮玉里分院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "北榮玉里分院官方網路掛號",
+        "errorCode": "ETIMEDOUT",
+        "checkedAt": "2026-12-09T12:13:26.349Z"
       }
     },
     {
@@ -2403,12 +2455,13 @@
       ],
       "transitNote": "臺東急救與重症核心醫院，市區普悠瑪客運直達院門。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "台東馬偕醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 404",
+        "httpStatus": 404,
+        "latencyMs": 1414,
+        "pageTitle": "台東馬偕醫院官方掛號網",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:27.099Z"
       }
     },
     {
@@ -2439,12 +2492,13 @@
       ],
       "transitNote": "臺東市中心，緊鄰臺東轉運站，另設有成功分院服務東海岸長者。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立臺東醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 1538,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:27.410Z"
       }
     },
     {
@@ -2481,12 +2535,13 @@
       ],
       "transitNote": "馬公市中心，澎湖各鄉公車總站步行 5 分鐘，支援台灣本島醫學中心遠距專科門診。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立澎湖醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 1369,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:27.428Z"
       }
     },
     {
@@ -2518,12 +2573,13 @@
       ],
       "transitNote": "備有馬公市區往返免費醫療接駁車，提供高壓氧與長者復健服務。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "三總澎湖分院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "三總澎湖分院官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:28.513Z"
       }
     },
     {
@@ -2561,12 +2617,13 @@
       ],
       "transitNote": "金門山外車站步行約 6 分鐘，由臺北榮總支援專科醫師駐診。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
-        "httpStatus": null,
-        "latencyMs": null,
-        "pageTitle": "部立金門醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "status": "degraded",
+        "statusLabel": "回應碼 403",
+        "httpStatus": 403,
+        "latencyMs": 850,
+        "pageTitle": "403 Forbidden",
+        "hasRegistrationKeyword": false,
+        "checkedAt": "2026-12-09T12:13:28.797Z"
       }
     },
     {
@@ -2597,12 +2654,13 @@
       ],
       "transitNote": "位於南竿復興村，公車直達院門口，提供馬祖各島長輩遠距會診支援。",
       "crawler": {
-        "status": "verified_seed",
-        "statusLabel": "名冊已同步",
+        "status": "protected",
+        "statusLabel": "院所防火牆保護（可由瀏覽器開啟）",
         "httpStatus": null,
         "latencyMs": null,
-        "pageTitle": "連江縣立醫院網路掛號系統",
-        "checkedAt": "2026-12-09T12:06:01.717Z"
+        "pageTitle": "連江縣立醫院官方網路掛號",
+        "errorCode": "ENOTFOUND",
+        "checkedAt": "2026-12-09T12:13:28.909Z"
       }
     }
   ]
