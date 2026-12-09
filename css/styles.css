@@ -646,9 +646,9 @@ body.high-contrast .live-meta-pill {
 
 .home-entry-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-  gap: 18px;
-  max-width: 960px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  max-width: 1080px;
   margin: 0 auto 28px;
 }
 
@@ -1231,6 +1231,9 @@ body.high-contrast .result-dept-name {
   margin-top: 20px;
   padding-top: 18px;
   border-top: 1.5px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .disclaimer-box {
@@ -1697,6 +1700,85 @@ body.high-contrast .map-count-label {
   background: var(--brand-primary);
   color: #ffffff;
   border-color: var(--brand-primary);
+}
+
+/* 定位推薦最近醫院橫幅 */
+.geo-recommend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #e7f3ff 0%, #f3f9ff 100%);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.geo-recommend-bar.is-active {
+  background: linear-gradient(135deg, #d7ecff 0%, #eaf5ff 100%);
+  border-color: var(--brand-primary);
+}
+
+.geo-recommend-bar.is-error {
+  background: #fff5f5;
+  border-color: #f0a8a8;
+}
+
+.geo-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.geo-bar-icon {
+  font-size: 1.55rem;
+  flex-shrink: 0;
+}
+
+.geo-bar-info strong {
+  display: block;
+  font-size: 0.98rem;
+  color: var(--brand-primary-dark);
+}
+
+body.high-contrast .geo-bar-info strong {
+  color: var(--brand-primary);
+}
+
+.geo-bar-info span {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.geo-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.distance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+body.high-contrast .distance-pill {
+  background: #ffd60a;
+  color: #000000;
 }
 
 /* 篩選卡片 */

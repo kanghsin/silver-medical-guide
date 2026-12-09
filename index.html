@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=11" />
+  <link rel="stylesheet" href="css/styles.css?v=12" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -111,8 +111,17 @@
               <div class="entry-icon-wrap">🗺️</div>
               <div class="entry-body">
                 <h2>探索全台醫院地圖</h2>
-                <p>點選大尺寸台灣地圖放大檢視各縣市與行政區，完整收錄全台近 800 間醫院與公立衛生所，直連掛號官網。</p>
+                <p>點選大尺寸台灣地圖放大檢視各縣市與行政區，完整收錄全台 805 間醫院與公立衛生所，直連掛號官網。</p>
                 <span class="entry-cta">開啟互動地圖 →</span>
+              </div>
+            </button>
+
+            <button type="button" class="entry-card entry-card-geo" id="homeLocateBtn">
+              <div class="entry-icon-wrap">📍</div>
+              <div class="entry-body">
+                <h2>定位推薦最近醫院</h2>
+                <p>開啟目前定位，立刻計算距離並由近到遠列出離您最近的醫院與衛生所，附帶路線導航與網路掛號。</p>
+                <span class="entry-cta">立即定位推薦 →</span>
               </div>
             </button>
           </div>
@@ -276,7 +285,10 @@
 
               <div class="result-cta-bar">
                 <button type="button" id="applyDeptToMapBtn" class="btn btn-primary btn-lg">
-                  🗺️ 前往全台醫院地圖，篩選有開「<span id="ctaDeptName">高齡醫學科</span>」的醫院 →
+                  🗺️ 篩選全台有開「<span id="ctaDeptName">高齡醫學科</span>」的醫院 →
+                </button>
+                <button type="button" id="applyDeptNearMeBtn" class="btn btn-outline btn-lg">
+                  📍 定位推薦離我最近的「<span id="ctaNearDeptName">高齡醫學科</span>」醫院
                 </button>
               </div>
             </div>
@@ -359,8 +371,26 @@
               </div>
             </aside>
 
-            <!-- 右欄：多條件篩選 + 全台 796 間院所清單 -->
+            <!-- 右欄：定位推薦條 + 多條件篩選 + 全台 805 間院所清單 -->
             <div class="results-panel">
+              <div id="geoRecommendBar" class="geo-recommend-bar">
+                <div class="geo-bar-info">
+                  <span class="geo-bar-icon" aria-hidden="true">📍</span>
+                  <div id="geoStatusText">
+                    <strong>想找離自己最近的醫院？</strong>
+                    <span>點擊右側按鈕取得目前定位，系統會自動計算距離並由近到遠為您推薦。</span>
+                  </div>
+                </div>
+                <div class="geo-bar-actions">
+                  <button type="button" id="locateNearestBtn" class="btn btn-primary btn-sm">
+                    📍 定位推薦最近醫院
+                  </button>
+                  <button type="button" id="clearGeoBtn" class="btn btn-ghost btn-sm" hidden>
+                    ✕ 取消定位排序
+                  </button>
+                </div>
+              </div>
+
               <div class="filter-card" aria-label="醫院篩選條件">
                 <div class="filter-row-grid">
                   <div class="filter-group">
@@ -677,6 +707,6 @@
     })();
   </script>
 
-  <script type="module" src="js/app.js?v=11"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

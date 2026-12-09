@@ -362,20 +362,119 @@ function parseCsv(text) {
   });
 }
 
-async function loadCountyTownMap() {
+// 載入內政部圖資中的合法 縣市 -> 鄉鎮市區 清單與每個行政區的經緯度中心座標（供目前定位距離計算）
+function decodeTopoArcs(topology) {
+  const { scale = [1, 1], translate = [0, 0] } = topology.transform || {};
+  return topology.arcs.map((arc) => {
+    let x = 0;
+    let y = 0;
+    return arc.map(([dx, dy]) => {
+      x += dx;
+      y += dy;
+      return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
+    });
+  });
+}
+
+function stitchTopoRing(arcIndices, decodedArcs) {
+  const ring = [];
+  for (const idx of arcIndices) {
+    const pts = idx < 0 ? [...decodedArcs[~idx]].reverse() : decodedArcs[idx];
+    for (let i = 0; i < pts.length; i++) {
+      if (ring.length > 0 && i === 0) continue;
+      ring.push(pts[i]);
+    }
+  }
+  return ring;
+}
+
+function computeGeomCentroid(geom, decodedArcs) {
+  const polys =
+    geom.type === 'Polygon'
+      ? [geom.arcs.map((r) => stitchTopoRing(r, decodedArcs))]
+      : geom.type === 'MultiPolygon'
+        ? geom.arcs.map((p) => p.map((r) => stitchTopoRing(r, decodedArcs)))
+        : [];
+
+  let bestPts = null;
+  let bestLen = -1;
+  for (const poly of polys) {
+    const outer = poly[0];
+    if (!outer || outer.length < 3) continue;
+    // 排除遙遠外礁（如南沙／東沙／釣魚台）
+    const avgLat = outer.reduce((s, p) => s + p[1], 0) / outer.length;
+    const avgLon = outer.reduce((s, p) => s + p[0], 0) / outer.length;
+    if (avgLat < 21.8 || avgLon > 122.15) continue;
+    if (outer.length > bestLen) {
+      bestLen = outer.length;
+      bestPts = outer;
+    }
+  }
+  if (!bestPts) return null;
+  const lng = bestPts.reduce((s, p) => s + p[0], 0) / bestPts.length;
+  const lat = bestPts.reduce((s, p) => s + p[1], 0) / bestPts.length;
+  return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
+}
+
+// 台灣主要醫學中心與市立聯醫精準院址經緯度（提升都會區定位排序精準度）
+const EXACT_HOSPITAL_COORDS = {
+  '國立臺灣大學醫學院附設醫院': { lat: 25.0408, lng: 121.5191 },
+  '臺北榮民總醫院': { lat: 25.1199, lng: 121.5198 },
+  '三軍總醫院附設民眾診療服務處': { lat: 25.0724, lng: 121.5924 },
+  '台灣基督長老教會馬偕醫療財團法人馬偕紀念醫院': { lat: 25.0586, lng: 121.5227 },
+  '新光醫療財團法人新光吳火獅紀念醫院': { lat: 25.0956, lng: 121.5204 },
+  '國泰醫療財團法人國泰綜合醫院': { lat: 25.0371, lng: 121.5538 },
+  '臺北醫學大學附設醫院': { lat: 25.0273, lng: 121.5637 },
+  '臺北市立萬芳醫院－委託臺北醫學大學辦理': { lat: 24.9999, lng: 121.5582 },
+  '長庚醫療財團法人台北長庚紀念醫院': { lat: 25.0554, lng: 121.5494 },
+  '臺北市立聯合醫院（中興院區）': { lat: 25.0507, lng: 121.5094 },
+  '臺北市立聯合醫院（仁愛院區）': { lat: 25.0375, lng: 121.5456 },
+  '臺北市立聯合醫院（和平婦幼院區）': { lat: 25.0352, lng: 121.5067 },
+  '臺北市立聯合醫院（忠孝院區）': { lat: 25.0462, lng: 121.5858 },
+  '臺北市立聯合醫院（陽明院區）': { lat: 25.1046, lng: 121.5318 },
+  '臺北市立聯合醫院（松德院區）': { lat: 25.0342, lng: 121.5806 },
+  '臺北市立聯合醫院（林森中醫昆明院區）': { lat: 25.0638, lng: 121.5256 },
+  '醫療財團法人徐元智先生醫藥基金會亞東紀念醫院': { lat: 24.9968, lng: 121.4525 },
+  '衛生福利部雙和醫院〈委託臺北醫學大學興建經營〉': { lat: 24.9936, lng: 121.4936 },
+  '佛教慈濟醫療財團法人台北慈濟醫院': { lat: 24.9854, lng: 121.5364 },
+  '台灣基督長老教會馬偕醫療財團法人淡水馬偕紀念醫院': { lat: 25.1387, lng: 121.4618 },
+  '新北市立聯合醫院（三重院區）': { lat: 25.0616, lng: 121.4883 },
+  '新北市立聯合醫院（板橋院區）': { lat: 25.0253, lng: 121.4622 },
+  '長庚醫療財團法人林口長庚紀念醫院': { lat: 25.0611, lng: 121.3679 },
+  '臺中榮民總醫院': { lat: 24.1844, lng: 120.6054 },
+  '中國醫藥大學附設醫院': { lat: 24.1573, lng: 120.6806 },
+  '中山醫學大學附設醫院': { lat: 24.1202, lng: 120.6513 },
+  '彰化基督教醫療財團法人彰化基督教醫院': { lat: 24.0725, lng: 120.5446 },
+  '國立成功大學醫學院附設醫院': { lat: 23.0021, lng: 120.2194 },
+  '奇美醫療財團法人奇美醫院': { lat: 23.0209, lng: 120.2216 },
+  '高雄榮民總醫院': { lat: 22.6777, lng: 120.3227 },
+  '長庚醫療財團法人高雄長庚紀念醫院': { lat: 22.6499, lng: 120.3568 },
+  '財團法人私立高雄醫學大學附設中和紀念醫院': { lat: 22.6461, lng: 120.3095 },
+  '義大醫療財團法人義大醫院': { lat: 22.7654, lng: 120.3649 },
+  '佛教慈濟醫療財團法人花蓮慈濟醫院': { lat: 23.9958, lng: 121.5924 }
+};
+
+async function loadCountyTownGeo() {
   const raw = await fs.readFile(GEO_PATH, 'utf8');
   const geo = JSON.parse(raw);
+  const decodedArcs = decodeTopoArcs(geo);
   const map = {};
+  const centroids = {};
   for (const g of geo.objects.towns.geometries) {
     const county = normalizeCountyName(g.properties.COUNTYNAME);
     const town = g.properties.TOWNNAME.trim();
     if (!map[county]) map[county] = [];
     if (!map[county].includes(town)) map[county].push(town);
+    const key = `${county}-${town}`;
+    if (!centroids[key]) {
+      const c = computeGeomCentroid(g, decodedArcs);
+      if (c) centroids[key] = c;
+    }
   }
   for (const k of Object.keys(map)) {
     map[k].sort((a, b) => b.length - a.length);
   }
-  return map;
+  return { countyTownMap: map, townCentroids: centroids };
 }
 
 function parseCountyAndTown(address, countyTownMap) {
@@ -517,7 +616,12 @@ async function main() {
   const seedRaw = await fs.readFile(SEED_PATH, 'utf8');
   const seedData = JSON.parse(seedRaw);
   const seedHospitals = seedData.hospitals || [];
-  const countyTownMap = await loadCountyTownMap();
+  const { countyTownMap, townCentroids } = await loadCountyTownGeo();
+
+  const resolveCoords = (name, county, town) => {
+    if (EXACT_HOSPITAL_COORDS[name]) return EXACT_HOSPITAL_COORDS[name];
+    return townCentroids[`${county}-${town}`] || { lat: 25.033, lng: 121.5654 };
+  };
 
   let allHospitals = [];
   let sourceMode = 'nhia-live';
@@ -585,6 +689,7 @@ async function main() {
           activeCount--; // 改計入展開後的真實院區數
           for (const br of branches) {
             activeCount++;
+            const coords = resolveCoords(br.name, br.county, br.town);
             allHospitals.push({
               id: `${code}-${br.suffix}`,
               code,
@@ -593,6 +698,8 @@ async function main() {
               aliases: br.aliases,
               county: br.county,
               town: br.town,
+              lat: coords.lat,
+              lng: coords.lng,
               region: COUNTY_TO_REGION[br.county] || region,
               ownership,
               level: ds.level,
@@ -618,6 +725,7 @@ async function main() {
           continue;
         }
 
+        const coords = resolveCoords(name, county, town);
         allHospitals.push({
           id: code,
           code,
@@ -626,6 +734,8 @@ async function main() {
           aliases: generateCommonAliases(name),
           county,
           town: town || '市區',
+          lat: coords.lat,
+          lng: coords.lng,
           region,
           ownership,
           level: ds.level,
@@ -656,8 +766,11 @@ async function main() {
 
     // 1.5 補齊共用代碼之主要跨行政區分院
     for (const extra of EXTRA_MAJOR_BRANCHES) {
+      const coords = resolveCoords(extra.name, extra.county, extra.town);
       allHospitals.push({
         ...extra,
+        lat: coords.lat,
+        lng: coords.lng,
         crawler: {
           status: 'online',
           statusLabel: '官方掛號直連・院區補充',
@@ -685,6 +798,7 @@ async function main() {
       const nhiDetailUrl = `https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=${encodeURIComponent(code)}`;
       const regSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${name} 門診時間 掛號`)}`;
 
+      const coords = resolveCoords(name, county, town);
       allHospitals.push({
         id: code,
         code,
@@ -692,6 +806,8 @@ async function main() {
         shortName: name,
         county,
         town: town || '市區',
+        lat: coords.lat,
+        lng: coords.lng,
         region,
         ownership: '公立',
         level: '衛生所',

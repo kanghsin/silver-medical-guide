@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=11';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=12';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=11';
+} from './triage-engine.js?v=12';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -40,6 +40,10 @@ const state = {
   seniorFeatures: new Set(),
   keyword: '',
   displayLimit: PAGE_SIZE,
+
+  // 定位推薦狀態
+  userLocation: null, // { lat, lng, nearbyLabel }
+  sortByDistance: false,
 
   // 專屬類別統計頁狀態
   statsCategory: '全部', // '全部' | '醫學中心' | '區域醫院' | '地區醫院' | '衛生所'
@@ -89,8 +93,15 @@ const el = {
   resultLevelAdvice: document.getElementById('resultLevelAdvice'),
   resultPrepTips: document.getElementById('resultPrepTips'),
   applyDeptToMapBtn: document.getElementById('applyDeptToMapBtn'),
+  applyDeptNearMeBtn: document.getElementById('applyDeptNearMeBtn'),
   ctaDeptName: document.getElementById('ctaDeptName'),
+  ctaNearDeptName: document.getElementById('ctaNearDeptName'),
   speakResultBtn: document.getElementById('speakResultBtn'),
+  homeLocateBtn: document.getElementById('homeLocateBtn'),
+  geoRecommendBar: document.getElementById('geoRecommendBar'),
+  geoStatusText: document.getElementById('geoStatusText'),
+  locateNearestBtn: document.getElementById('locateNearestBtn'),
+  clearGeoBtn: document.getElementById('clearGeoBtn'),
 
   // 地圖與醫院探索
   mapPanelTitle: document.getElementById('mapPanelTitle'),
@@ -466,6 +477,7 @@ function runTriageEvaluation() {
   el.resultDeptSummary.textContent = result.info.summary;
   el.resultLevelAdvice.textContent = result.info.levelAdvice;
   el.ctaDeptName.textContent = result.primaryDept;
+  if (el.ctaNearDeptName) el.ctaNearDeptName.textContent = result.primaryDept;
 
   el.resultPrepTips.innerHTML = '';
   result.info.prepTips.forEach((tip) => {
@@ -640,6 +652,122 @@ function renderQuickAreaButtons(countyCounts, townCounts) {
   });
 }
 
+/* ---------- 定位與距離計算（Haversine 公里計算） ---------- */
+function calcDistanceKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistanceLabel(km) {
+  if (km == null || Number.isNaN(km)) return '';
+  if (km < 1) return `約 ${Math.max(50, Math.round((km * 1000) / 50) * 50)} 公尺`;
+  if (km < 10) return `約 ${km.toFixed(1)} 公里`;
+  return `約 ${Math.round(km)} 公里`;
+}
+
+function updateGeoBannerUI(mode = 'idle', detailText = '') {
+  if (!el.geoRecommendBar || !el.geoStatusText) return;
+  el.geoRecommendBar.classList.remove('is-active', 'is-error');
+
+  if (mode === 'loading') {
+    el.geoStatusText.innerHTML = '<strong>📡 正在取得您的目前定位…</strong><span>若瀏覽器跳出定位權限視窗，請點選「允許」以推薦離您最近的醫院。</span>';
+    el.locateNearestBtn.disabled = true;
+    el.locateNearestBtn.textContent = '定位中…';
+    return;
+  }
+
+  el.locateNearestBtn.disabled = false;
+
+  if (mode === 'active' && state.userLocation) {
+    el.geoRecommendBar.classList.add('is-active');
+    el.geoStatusText.innerHTML = `<strong>📍 已依據您的目前位置推薦（鄰近 ${state.userLocation.nearbyLabel}）</strong><span>清單已依直線距離「由近到遠」自動排序，您仍可搭配公私立、層級或科別條件篩選。</span>`;
+    el.locateNearestBtn.textContent = '🔄 重新定位';
+    el.clearGeoBtn.hidden = false;
+    return;
+  }
+
+  if (mode === 'error') {
+    el.geoRecommendBar.classList.add('is-error');
+    el.geoStatusText.innerHTML = `<strong>⚠️ 無法取得目前定位</strong><span>${detailText || '請確認已允許瀏覽器定位權限，或直接點選左側台灣地圖選擇縣市與行政區。'}</span>`;
+    el.locateNearestBtn.textContent = '📍 再試一次定位';
+    el.clearGeoBtn.hidden = true;
+    return;
+  }
+
+  // idle
+  el.geoStatusText.innerHTML = '<strong>想找離自己最近的醫院？</strong><span>點擊右側按鈕取得目前定位，系統會自動計算距離並由近到遠為您推薦。</span>';
+  el.locateNearestBtn.textContent = '📍 定位推薦最近醫院';
+  el.clearGeoBtn.hidden = true;
+}
+
+function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = false } = {}) {
+  if (deptOverride) {
+    const hasOption = Array.from(el.departmentSelect.options).some((o) => o.value === deptOverride);
+    state.department = hasOption ? deptOverride : '全部';
+    state.departmentFromAI = hasOption;
+    el.departmentSelect.value = state.department;
+    el.aiAppliedBadge.hidden = !hasOption;
+  }
+
+  if (switchToExplorer) {
+    switchTab('explorer');
+  }
+
+  if (!('geolocation' in navigator)) {
+    updateGeoBannerUI('error', '您目前的瀏覽器不支援定位功能，請改由左側台灣地圖選擇地區。');
+    return;
+  }
+
+  updateGeoBannerUI('loading');
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+
+      // 找出距離使用者最近的一間院所作為鄰近縣市行政區顯示
+      let nearest = null;
+      let minD = Infinity;
+      for (const h of state.hospitals) {
+        if (typeof h.lat === 'number' && typeof h.lng === 'number') {
+          const d = calcDistanceKm(lat, lng, h.lat, h.lng);
+          if (d < minD) {
+            minD = d;
+            nearest = h;
+          }
+        }
+      }
+
+      const nearbyLabel = nearest ? `${nearest.county} ${nearest.town || ''}`.trim() : '台灣本島';
+      state.userLocation = { lat, lng, nearbyLabel };
+      state.sortByDistance = true;
+      // 清除縣市限制，讓跨區交界（例如永和鄰近公館）最近的醫院也能被完整推薦
+      state.selectedCounty = null;
+      state.selectedTown = null;
+      state.isSubZoom = false;
+      state.displayLimit = PAGE_SIZE;
+
+      updateGeoBannerUI('active');
+      updateExplorerView();
+      scrollResultsListToTop();
+    },
+    (err) => {
+      const msgMap = {
+        1: '您拒絕了定位權限，請在瀏覽器網址列左側開啟「位置」權限後再試，或直接點選左側地圖。',
+        2: '目前無法偵測您的裝置位置，請確認裝置已開啟定位服務，或直接點選左側地圖。',
+        3: '定位請求逾時，請稍後再試或直接點選左側台灣地圖選擇縣市。'
+      };
+      updateGeoBannerUI('error', msgMap[err.code] || '定位失敗，請直接點選左側台灣地圖查詢。');
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
+}
+
 // 點擊地圖縣市或行政區後，自動將右側院所列表平滑捲動至最上方並給予視覺提示
 function scrollResultsListToTop() {
   if (!el.resultsCountText) return;
@@ -806,17 +934,32 @@ function updateExplorerView() {
 
   renderQuickAreaButtons(countyCounts, townCounts);
 
-  // 最終篩選醫院名單
-  const filtered = state.selectedTown
+  // 最終篩選醫院名單（若開啟定位推薦，計算每間距離並由近到遠排序）
+  const filtered = (state.selectedTown
     ? countyMatched.filter((h) => h.town === state.selectedTown)
-    : countyMatched;
+    : countyMatched
+  ).map((h) => {
+    if (state.sortByDistance && state.userLocation && typeof h.lat === 'number' && typeof h.lng === 'number') {
+      return { ...h, _distanceKm: calcDistanceKm(state.userLocation.lat, state.userLocation.lng, h.lat, h.lng) };
+    }
+    return { ...h, _distanceKm: null };
+  });
 
   const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3, '衛生所': 4 };
-  filtered.sort((a, b) => {
-    const lr = (levelRank[a.level] || 9) - (levelRank[b.level] || 9);
-    if (lr !== 0) return lr;
-    return (b.hasDirectRegUrl ? 1 : 0) - (a.hasDirectRegUrl ? 1 : 0) || a.name.localeCompare(b.name, 'zh-Hant');
-  });
+  if (state.sortByDistance && state.userLocation) {
+    filtered.sort((a, b) => {
+      const da = a._distanceKm ?? Infinity;
+      const db = b._distanceKm ?? Infinity;
+      if (Math.abs(da - db) > 0.05) return da - db;
+      return (levelRank[a.level] || 9) - (levelRank[b.level] || 9);
+    });
+  } else {
+    filtered.sort((a, b) => {
+      const lr = (levelRank[a.level] || 9) - (levelRank[b.level] || 9);
+      if (lr !== 0) return lr;
+      return (b.hasDirectRegUrl ? 1 : 0) - (a.hasDirectRegUrl ? 1 : 0) || a.name.localeCompare(b.name, 'zh-Hant');
+    });
+  }
 
   const hasActiveFilter =
     Boolean(state.selectedCounty) ||
@@ -831,9 +974,9 @@ function updateExplorerView() {
 
   const areaLabel = state.selectedCounty
     ? (state.selectedTown ? `${state.selectedCounty} ${state.selectedTown}` : state.selectedCounty)
-    : '全台灣';
+    : (state.sortByDistance && state.userLocation ? `離您最近（${state.userLocation.nearbyLabel}周邊）` : '全台灣');
   const deptLabel = state.department !== '全部' ? `・科別【${state.department}】` : '';
-  el.resultsCountText.textContent = `${areaLabel}${deptLabel}：共找到 ${filtered.length} 間符合醫院`;
+  el.resultsCountText.textContent = `${areaLabel}${deptLabel}：共找到 ${filtered.length} 間符合院所`;
 
   renderHospitalCards(filtered);
 }
@@ -872,6 +1015,10 @@ function renderHospitalCards(list) {
     const remainCount = Math.max(sortedDepts.length - previewDepts.length, 0);
 
     const regBtnLabel = h.hasDirectRegUrl ? '🌐 前往官方網路掛號 ↗' : '🔍 查詢官方掛號網頁 ↗';
+    const distanceBadgeHtml =
+      h._distanceKm != null
+        ? `<span class="distance-pill" title="與目前位置之估算距離">📍 ${formatDistanceLabel(h._distanceKm)}</span>`
+        : '<span class="crawler-pill">✓ 健保署同步</span>';
 
     card.innerHTML = `
       <div class="card-top-row">
@@ -883,7 +1030,7 @@ function renderHospitalCards(list) {
           </div>
           <h3 class="hospital-name">${h.name}</h3>
         </div>
-        <span class="crawler-pill">✓ 健保署同步</span>
+        ${distanceBadgeHtml}
       </div>
 
       <div class="hospital-meta">
@@ -981,7 +1128,9 @@ function openHospitalModal(h) {
     ｜ 最新更新：${state.meta?.lastUpdatedTaipei || '每 6 小時同步'}
   `;
 
-  el.modalMapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.name} ${h.address}`)}`;
+  el.modalMapLink.href = state.userLocation
+    ? `https://www.google.com/maps/dir/?api=1&origin=${state.userLocation.lat},${state.userLocation.lng}&destination=${encodeURIComponent(`${h.name} ${h.address}`)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.name} ${h.address}`)}`;
   el.modalWebsiteLink.href = h.websiteUrl || h.nhiDetailUrl;
   el.modalRegLink.href = h.registrationUrl;
   el.modalRegLink.textContent = h.hasDirectRegUrl ? '🌐 前往官方網路掛號 ↗' : '🔍 搜尋官方網路掛號 ↗';
@@ -1410,6 +1559,34 @@ function bindEvents() {
       applyDepartmentFilterAndGoMap(state.lastEvaluation.primaryDept);
     }
   });
+
+  if (el.applyDeptNearMeBtn) {
+    el.applyDeptNearMeBtn.addEventListener('click', () => {
+      const dept = state.lastEvaluation?.primaryDept || null;
+      requestLocationAndRecommend({ deptOverride: dept, switchToExplorer: true });
+    });
+  }
+
+  if (el.homeLocateBtn) {
+    el.homeLocateBtn.addEventListener('click', () => {
+      requestLocationAndRecommend({ switchToExplorer: true });
+    });
+  }
+
+  if (el.locateNearestBtn) {
+    el.locateNearestBtn.addEventListener('click', () => {
+      requestLocationAndRecommend({ switchToExplorer: false });
+    });
+  }
+
+  if (el.clearGeoBtn) {
+    el.clearGeoBtn.addEventListener('click', () => {
+      state.sortByDistance = false;
+      state.userLocation = null;
+      updateGeoBannerUI('idle');
+      updateExplorerView();
+    });
+  }
 
   el.speakResultBtn.addEventListener('click', () => {
     if (!state.lastEvaluation) return;
