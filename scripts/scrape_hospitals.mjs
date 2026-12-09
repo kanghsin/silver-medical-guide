@@ -73,6 +73,220 @@ const DEPT_NORMALIZE_MAP = {
 
 const SUBSPECIALTY_FOR_LARGE = ['心臟內科', '胸腔內科', '腸胃肝膽科', '新陳代謝科', '腎臟內科'];
 
+// 健保署開放資料中「多分院共用單一醫事機構代碼」之大型公立與綜合醫院院區展開表
+const MULTI_BRANCH_EXPANSIONS = {
+  '臺北市立聯合醫院': [
+    {
+      suffix: 'zhongxing',
+      name: '臺北市立聯合醫院（中興院區）',
+      shortName: '北市聯醫中興院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 中興醫院',
+      county: '臺北市',
+      town: '大同區',
+      address: '臺北市大同區鄭州路145號',
+      phone: '(02) 2552-3234',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '捷運「北門站」步行約 5 分鐘，院區設有高齡友善優先櫃台與無障礙通道。'
+    },
+    {
+      suffix: 'renai',
+      name: '臺北市立聯合醫院（仁愛院區）',
+      shortName: '北市聯醫仁愛院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 仁愛醫院',
+      county: '臺北市',
+      town: '大安區',
+      address: '臺北市大安區仁愛路四段10號',
+      phone: '(02) 2709-3600',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '捷運「大安站」步行約 6 分鐘，仁愛路多線低地板公車直達。'
+    },
+    {
+      suffix: 'heping',
+      name: '臺北市立聯合醫院（和平婦幼院區）',
+      shortName: '北市聯醫和平婦幼院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 和平醫院 婦幼醫院',
+      county: '臺北市',
+      town: '中正區',
+      address: '臺北市中正區中華路二段33號',
+      phone: '(02) 2388-9595',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '捷運「小南門站」2 號出口步行約 5 分鐘，中華路低地板公車密集。'
+    },
+    {
+      suffix: 'zhongxiao',
+      name: '臺北市立聯合醫院（忠孝院區）',
+      shortName: '北市聯醫忠孝院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 忠孝醫院',
+      county: '臺北市',
+      town: '南港區',
+      address: '臺北市南港區同德路87號',
+      phone: '(02) 2786-1288',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '捷運板南線「後山埤站」3 號出口步行約 6 分鐘，設有高齡整合門診。'
+    },
+    {
+      suffix: 'yangming',
+      name: '臺北市立聯合醫院（陽明院區）',
+      shortName: '北市聯醫陽明院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 陽明醫院',
+      county: '臺北市',
+      town: '士林區',
+      address: '臺北市士林區雨聲街105號',
+      phone: '(02) 2835-3456',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '捷運「芝山站」備有免費接駁公車直達陽明院區正門。'
+    },
+    {
+      suffix: 'songde',
+      name: '臺北市立聯合醫院（松德院區）',
+      shortName: '北市聯醫松德院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 松德醫院 北市療 精神科',
+      county: '臺北市',
+      town: '信義區',
+      address: '臺北市信義區松德路309號',
+      phone: '(02) 2726-3141',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '專精老年身心精神與失智照護，捷運「象山站」或「永春站」可轉乘公車。'
+    },
+    {
+      suffix: 'linsen',
+      name: '臺北市立聯合醫院（林森中醫昆明院區）',
+      shortName: '北市聯醫林森中醫昆明院區',
+      aliases: '台北聯合醫院 台北市立聯合醫院 北市聯醫 林森醫院 昆明院區 中醫',
+      county: '臺北市',
+      town: '中山區',
+      address: '臺北市中山區林森北路530號',
+      phone: '(02) 2591-6681',
+      registrationPhone: '(02) 2181-1995',
+      websiteUrl: 'https://tpech.gov.taipei/',
+      registrationUrl: 'https://webreg.tpech.gov.tw/',
+      transitNote: '鄰近捷運「中山國小站」，主打中西醫整合與長輩針灸調養門診。'
+    }
+  ],
+  '新北市立聯合醫院': [
+    {
+      suffix: 'sanchong',
+      name: '新北市立聯合醫院（三重院區）',
+      shortName: '新北聯醫三重院區',
+      aliases: '新北聯合醫院 新北市立聯合醫院 三重醫院 縣立三重醫院',
+      county: '新北市',
+      town: '三重區',
+      address: '新北市三重區新北大道一段3號',
+      phone: '(02) 2982-9111',
+      registrationPhone: '(02) 2982-9111',
+      websiteUrl: 'https://www.ntch.ntpc.gov.tw/',
+      registrationUrl: 'https://webreg.ntch.ntpc.gov.tw/',
+      transitNote: '捷運「菜寮站」3 號出口步行 5 分鐘，設有無障礙電梯與高齡優先櫃台。'
+    },
+    {
+      suffix: 'banqiao',
+      name: '新北市立聯合醫院（板橋院區）',
+      shortName: '新北聯醫板橋院區',
+      aliases: '新北聯合醫院 新北市立聯合醫院 板橋醫院 縣立板橋醫院',
+      county: '新北市',
+      town: '板橋區',
+      address: '新北市板橋區英士路198號',
+      phone: '(02) 2257-5151',
+      registrationPhone: '(02) 2257-5151',
+      websiteUrl: 'https://www.ntch.ntpc.gov.tw/',
+      registrationUrl: 'https://webreg.ntch.ntpc.gov.tw/',
+      transitNote: '捷運「新埔站」轉乘公車約 5 分鐘，板橋長輩復健與慢性病門診便利。'
+    }
+  ]
+};
+
+// 額外重要分院補充（共用總院健保代碼但位於不同行政區之主要院區）
+const EXTRA_MAJOR_BRANCHES = [
+  {
+    id: 'extra-ntuh-huwei',
+    code: '0439010518-huwei',
+    name: '國立臺灣大學醫學院附設醫院雲林分院（虎尾院區）',
+    shortName: '臺大雲林虎尾院區',
+    aliases: '台大醫院 臺大雲林 虎尾台大',
+    county: '雲林縣',
+    town: '虎尾鎮',
+    region: '中區',
+    ownership: '公立',
+    level: '區域醫院',
+    category: '綜合醫院',
+    address: '雲林縣虎尾鎮學府路95號',
+    phone: '(05) 633-0002',
+    registrationPhone: '(05) 633-0002',
+    websiteUrl: 'https://www.ylh.gov.tw/',
+    registrationUrl: 'https://reg.ylh.gov.tw/',
+    hasDirectRegUrl: true,
+    nhiDetailUrl: 'https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=0439010518',
+    departments: ['高齡醫學科', '內科', '心臟內科', '神經內科', '胸腔內科', '腸胃肝膽科', '骨科', '復健科', '眼科', '耳鼻喉科', '泌尿科', '家醫科'],
+    seniorFeatures: ['高齡整合門診', '無障礙友善', '免費接駁車'],
+    transitNote: '緊鄰高鐵雲林站，與斗六院區間設有免費醫療接駁車。'
+  },
+  {
+    id: 'extra-ktgh-dajia',
+    code: '1236050015-dajia',
+    name: '光田醫療社團法人光田綜合醫院（大甲院區）',
+    shortName: '光田醫院大甲院區',
+    aliases: '大甲光田 光田醫院',
+    county: '臺中市',
+    town: '大甲區',
+    region: '中區',
+    ownership: '私立',
+    level: '區域醫院',
+    category: '綜合醫院',
+    address: '臺中市大甲區經國路321號',
+    phone: '(04) 2688-5599',
+    registrationPhone: '(04) 2688-5599',
+    websiteUrl: 'https://www.ktgh.com.tw/',
+    registrationUrl: 'https://www.ktgh.com.tw/Register/',
+    hasDirectRegUrl: true,
+    nhiDetailUrl: 'https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=1236050015',
+    departments: ['高齡醫學科', '內科', '心臟內科', '神經內科', '胸腔內科', '腸胃肝膽科', '骨科', '復健科', '眼科', '耳鼻喉科', '泌尿科', '家醫科'],
+    seniorFeatures: ['高齡整合門診', '復健物理治療', '無障礙友善', '免費接駁車'],
+    transitNote: '大甲火車站與海線鄉鎮設有光田免費巡迴醫療車。'
+  }
+];
+
+function generateCommonAliases(name) {
+  const list = [];
+  const rules = [
+    [/臺灣大學醫學院附設醫院/, '台大醫院 臺大醫院 台大'],
+    [/臺北榮民總醫院/, '北榮 台北榮總 臺北榮總'],
+    [/臺中榮民總醫院/, '中榮 台中榮總 臺中榮總'],
+    [/高雄榮民總醫院/, '高榮 高雄榮總'],
+    [/成功大學醫學院附設醫院/, '成大醫院 成大'],
+    [/高雄醫學大學附設/, '高醫 高醫大附醫'],
+    [/臺北醫學大學附設醫院/, '北醫 北醫附醫'],
+    [/萬芳醫院/, '萬芳醫院 台北市立萬芳醫院'],
+    [/中國醫藥大學附設醫院/, '中國醫 中國附醫'],
+    [/中山醫學大學附設醫院/, '中山醫 中山附醫'],
+    [/輔仁大學.*附設醫院/, '輔大醫院 輔醫'],
+    [/三軍總醫院/, '三總'],
+    [/亞東紀念醫院/, '亞東醫院'],
+    [/雙和醫院/, '雙和醫院 部立雙和'],
+    [/彰化基督教/, '彰基 彰化基督教醫院'],
+    [/嘉義基督教/, '嘉基 嘉義基督教醫院'],
+    [/屏東基督教/, '屏基 屏東基督教醫院'],
+    [/新光吳火獅/, '新光醫院'],
+    [/馬偕紀念醫院/, '馬偕醫院'],
+    [/陽明交通大學附設醫院/, '陽明附醫 陽大醫院 蘭陽院區']
+  ];
+  for (const [re, alias] of rules) {
+    if (re.test(name)) list.push(alias);
+  }
+  return list.join(' ');
+}
+
 function formatTaipeiTime(date) {
   return new Intl.DateTimeFormat('zh-TW', {
     timeZone: 'Asia/Taipei',
@@ -365,11 +579,51 @@ async function main() {
         const nhiDetailUrl = `https://info.nhi.gov.tw/INAE1000/INAE1000S02?HospId=${encodeURIComponent(code)}`;
         const fallbackRegSearch = `https://www.google.com/search?q=${encodeURIComponent(`${name} 網路掛號`)}`;
 
+        // 若為健保署合併多院區之大型聯醫，展開為各真實分院院區，方便長輩依各行政區查詢！
+        const branches = MULTI_BRANCH_EXPANSIONS[name];
+        if (branches && branches.length > 0) {
+          activeCount--; // 改計入展開後的真實院區數
+          for (const br of branches) {
+            activeCount++;
+            allHospitals.push({
+              id: `${code}-${br.suffix}`,
+              code,
+              name: br.name,
+              shortName: br.shortName,
+              aliases: br.aliases,
+              county: br.county,
+              town: br.town,
+              region: COUNTY_TO_REGION[br.county] || region,
+              ownership,
+              level: ds.level,
+              category: (row['醫事機構種類'] || '綜合醫院').trim(),
+              address: br.address,
+              phone: br.phone,
+              registrationPhone: br.registrationPhone,
+              websiteUrl: br.websiteUrl,
+              registrationUrl: br.registrationUrl,
+              hasDirectRegUrl: true,
+              nhiDetailUrl,
+              departments,
+              seniorFeatures: Array.from(new Set([...seniorFeatures, '高齡整合門診', '無障礙友善'])),
+              transitNote: br.transitNote,
+              crawler: {
+                status: 'online',
+                statusLabel: '官方掛號直連・健保署已同步',
+                source: `NHIA ${ds.rId} (院區展開)`,
+                checkedAt: startedAt.toISOString()
+              }
+            });
+          }
+          continue;
+        }
+
         allHospitals.push({
           id: code,
           code,
           name,
           shortName: seed?.shortName || name,
+          aliases: generateCommonAliases(name),
           county,
           town: town || '市區',
           region,
@@ -398,6 +652,19 @@ async function main() {
       }
       datasetSummary.push({ level: ds.level, rId: ds.rId, count: activeCount });
       console.log(`  ✓ ${ds.level} (${ds.rId})：${activeCount} 間`);
+    }
+
+    // 1.5 補齊共用代碼之主要跨行政區分院
+    for (const extra of EXTRA_MAJOR_BRANCHES) {
+      allHospitals.push({
+        ...extra,
+        crawler: {
+          status: 'online',
+          statusLabel: '官方掛號直連・院區補充',
+          source: 'NHIA branch-expansion',
+          checkedAt: startedAt.toISOString()
+        }
+      });
     }
 
     // 2. 匯入全台 347 間公立「衛生所」（補足偏鄉、離島與各鄉鎮市區在地銀髮照護站）

@@ -645,6 +645,46 @@ function handleSelectTown(town) {
   updateExplorerView();
 }
 
+// 智慧中文醫院搜尋比對：自動將「台→臺」、支援俗稱簡稱與依序模糊比對（如「台北聯合醫院」可命中「臺北市立聯合醫院」）
+function normalizeSearchStr(str = '') {
+  return String(str)
+    .toLowerCase()
+    .replace(/台/g, '臺')
+    .replace(/[\s\-（）()【】「」、，,。·・]/g, '');
+}
+
+function isOrderedSubsequence(needle, haystack) {
+  if (!needle) return true;
+  let j = 0;
+  for (let i = 0; i < haystack.length && j < needle.length; i++) {
+    if (haystack[i] === needle[j]) j++;
+  }
+  return j === needle.length;
+}
+
+function matchesHospitalKeyword(h, rawKeyword) {
+  const trimmed = String(rawKeyword || '').trim();
+  if (!trimmed) return true;
+
+  const fullText = normalizeSearchStr(
+    `${h.name} ${h.shortName || ''} ${h.aliases || ''} ${h.county} ${h.town || ''} ${h.address} ${(h.departments || []).join(' ')} ${(h.seniorFeatures || []).join(' ')}`
+  );
+  const nameAndAlias = normalizeSearchStr(`${h.name} ${h.shortName || ''} ${h.aliases || ''}`);
+
+  // 支援空白分隔多關鍵字（如「台北 骨科」）
+  const tokens = trimmed.split(/\s+/).filter(Boolean);
+  return tokens.every((tok) => {
+    const normTok = normalizeSearchStr(tok);
+    if (!normTok) return true;
+    if (fullText.includes(normTok)) return true;
+    // 若關鍵字長度 2~10 字，支援名稱依序模糊匹配（例如「台北聯合醫院」→「臺北市立聯合醫院」）
+    if (normTok.length >= 2 && normTok.length <= 10 && isOrderedSubsequence(normTok, nameAndAlias)) {
+      return true;
+    }
+    return false;
+  });
+}
+
 function matchesNonGeoFilters(h) {
   if (state.ownership !== '全部' && h.ownership !== state.ownership) return false;
   if (state.level !== '全部' && h.level !== state.level) return false;
@@ -656,11 +696,7 @@ function matchesNonGeoFilters(h) {
     }
   }
 
-  if (state.keyword) {
-    const kw = state.keyword.toLowerCase();
-    const haystack = `${h.name} ${h.shortName} ${h.county} ${h.town} ${h.address} ${h.departments.join(' ')} ${h.seniorFeatures.join(' ')}`.toLowerCase();
-    if (!haystack.includes(kw)) return false;
-  }
+  if (state.keyword && !matchesHospitalKeyword(h, state.keyword)) return false;
   return true;
 }
 
@@ -1129,11 +1165,7 @@ function renderStatsPage() {
     if (state.statsRegion !== '全部' && h.region !== state.statsRegion) return false;
     if (state.statsCounty !== '全部' && h.county !== state.statsCounty) return false;
     if (state.statsOwnership !== '全部' && h.ownership !== state.statsOwnership) return false;
-    if (state.statsKeyword) {
-      const kw = state.statsKeyword.toLowerCase();
-      const hay = `${h.name} ${h.county} ${h.town} ${h.address}`.toLowerCase();
-      if (!hay.includes(kw)) return false;
-    }
+    if (state.statsKeyword && !matchesHospitalKeyword(h, state.statsKeyword)) return false;
     return true;
   });
 
