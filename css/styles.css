@@ -1415,6 +1415,40 @@ body.high-contrast .disclaimer-box {
   stroke-width: 2.5;
   stroke-dasharray: 6 4;
   pointer-events: none;
+  transition: fill 0.16s ease, stroke-width 0.16s ease;
+}
+
+.subzone-focus-box.is-hovered {
+  fill: rgba(43, 125, 233, 0.22);
+  stroke: #0c4a9e;
+  stroke-width: 3.2;
+}
+
+.map-shape.is-dense-core {
+  cursor: zoom-in;
+}
+
+.subzone-click-pill {
+  cursor: zoom-in;
+}
+
+.subzone-pill-bg {
+  fill: rgba(29, 100, 199, 0.92);
+  stroke: #ffffff;
+  stroke-width: 2;
+  filter: drop-shadow(0 3px 6px rgba(15, 55, 120, 0.32));
+  transition: fill 0.15s ease;
+}
+
+.subzone-click-pill:hover .subzone-pill-bg {
+  fill: #154fa3;
+}
+
+.subzone-pill-text {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
 }
 
 .subzoom-town-label {

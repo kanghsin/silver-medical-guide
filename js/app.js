@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=8';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=9';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=8';
+} from './triage-engine.js?v=9';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -777,6 +777,10 @@ function updateExplorerView() {
     townCounts,
     onSelectCounty: handleSelectCounty,
     onSelectTown: handleSelectTown,
+    onEnterSubZoom: () => {
+      state.isSubZoom = true;
+      updateExplorerView();
+    },
     onHoverInfo: updateHoverBanner
   });
 

@@ -248,6 +248,7 @@ export function renderTaiwanGeoMap(container, {
   townCounts,
   onSelectCounty,
   onSelectTown,
+  onEnterSubZoom,
   onHoverInfo
 }) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -280,9 +281,13 @@ export function renderTaiwanGeoMap(container, {
     const overlayGroup = document.createElementNS(ns, 'g');
     const labelsGroup = document.createElementNS(ns, 'g');
 
+    let focusRectEl = null;
+    const subzoneTownSet = subzoneCfg ? new Set(subzoneCfg.towns) : null;
+
     towns.forEach((t) => {
       const count = townCounts[t.town] || 0;
       const isSelected = selectedTown === t.town;
+      const isDenseCoreInLevel1 = Boolean(!activeSubZoom && subzoneTownSet && subzoneTownSet.has(t.town));
       const d = polygonsToSvgPath(t.polygons, project);
       const center = getLargestPolygonCenter(t.polygons, project);
 
@@ -290,38 +295,65 @@ export function renderTaiwanGeoMap(container, {
       path.setAttribute('d', d);
       path.setAttribute(
         'class',
-        `map-shape town-shape ${getChoroplethClass(count)}${isSelected ? ' is-selected' : ''}`
+        `map-shape town-shape ${getChoroplethClass(count)}${isSelected ? ' is-selected' : ''}${isDenseCoreInLevel1 ? ' is-dense-core' : ''}`
       );
       path.setAttribute('tabindex', '0');
       path.setAttribute('role', 'button');
       path.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-      path.setAttribute('aria-label', `${selectedCounty}${t.town}，符合 ${count} 間醫療院所`);
+      path.setAttribute(
+        'aria-label',
+        isDenseCoreInLevel1
+          ? `${selectedCounty}${t.town}（都會密集區），點擊直接放大顯示此密集區域`
+          : `${selectedCounty}${t.town}，符合 ${count} 間醫療院所`
+      );
 
       const notifyHover = () => {
-        onHoverInfo({
-          title: `${selectedCounty}・${t.town}`,
-          detail: count > 0 ? `符合 ${count} 間院所（點擊篩選此行政區）` : '此行政區目前無符合條件院所'
-        });
+        if (isDenseCoreInLevel1) {
+          if (focusRectEl) focusRectEl.classList.add('is-hovered');
+          const subTotal = subzoneCfg.towns.reduce((sum, name) => sum + (townCounts[name] || 0), 0);
+          onHoverInfo({
+            title: `${subzoneCfg.title}（含 ${t.town}）`,
+            detail: `共 ${subTotal} 間院所・點擊直接放大此密集區域`
+          });
+        } else {
+          onHoverInfo({
+            title: `${selectedCounty}・${t.town}`,
+            detail: count > 0 ? `符合 ${count} 間院所（點擊篩選此行政區）` : '此行政區目前無符合條件院所'
+          });
+        }
+      };
+
+      const clearHover = () => {
+        if (focusRectEl) focusRectEl.classList.remove('is-hovered');
+        onHoverInfo(null);
+      };
+
+      const handleActivate = () => {
+        if (isDenseCoreInLevel1 && typeof onEnterSubZoom === 'function') {
+          onEnterSubZoom();
+        } else {
+          onSelectTown(t.town);
+        }
       };
 
       path.addEventListener('mouseenter', notifyHover);
       path.addEventListener('focus', notifyHover);
-      path.addEventListener('mouseleave', () => onHoverInfo(null));
-      path.addEventListener('blur', () => onHoverInfo(null));
-      path.addEventListener('click', () => onSelectTown(t.town));
+      path.addEventListener('mouseleave', clearHover);
+      path.addEventListener('blur', clearHover);
+      path.addEventListener('click', handleActivate);
       path.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onSelectTown(t.town);
+          handleActivate();
         }
       });
 
       shapesGroup.appendChild(path);
 
-      // 第二層放大時每一個行政區空間都極寬敞，全部直接顯示大字區名＋家數！
+      // 第一層中密集核心區的細碎小字不在框內互相重疊，改由放大提示標籤取代；第二層放大後全部清晰顯示大字區名＋家數！
       const shouldShowLabel = activeSubZoom
         ? Boolean(center)
-        : Boolean(center && (center.w >= 34 || isSelected || (count > 0 && center.w >= 26)));
+        : Boolean(!isDenseCoreInLevel1 && center && (center.w >= 34 || isSelected || (count > 0 && center.w >= 26)));
 
       if (shouldShowLabel) {
         const text = document.createElementNS(ns, 'text');
@@ -350,7 +382,7 @@ export function renderTaiwanGeoMap(container, {
       }
     });
 
-    // 在第一層縣市地圖上，替「都會核心區」畫出政府地圖風格的虛線範圍提示框
+    // 在第一層縣市地圖上，替「都會密集區」畫出可直接點擊放大的互動虛線框與清楚提示標籤
     if (!activeSubZoom && subzoneCfg) {
       const subTowns = allCountyTowns.filter((t) => subzoneCfg.towns.includes(t.town));
       if (subTowns.length > 0) {
@@ -368,15 +400,73 @@ export function renderTaiwanGeoMap(container, {
             }
           }
         }
-        const pad = 6;
-        const focusRect = document.createElementNS(ns, 'rect');
-        focusRect.setAttribute('x', (minPx - pad).toFixed(1));
-        focusRect.setAttribute('y', (minPy - pad).toFixed(1));
-        focusRect.setAttribute('width', (maxPx - minPx + pad * 2).toFixed(1));
-        focusRect.setAttribute('height', (maxPy - minPy + pad * 2).toFixed(1));
-        focusRect.setAttribute('rx', '10');
-        focusRect.setAttribute('class', 'subzone-focus-box');
-        overlayGroup.appendChild(focusRect);
+        const pad = 7;
+        const boxX = minPx - pad;
+        const boxY = minPy - pad;
+        const boxW = maxPx - minPx + pad * 2;
+        const boxH = maxPy - minPy + pad * 2;
+
+        focusRectEl = document.createElementNS(ns, 'rect');
+        focusRectEl.setAttribute('x', boxX.toFixed(1));
+        focusRectEl.setAttribute('y', boxY.toFixed(1));
+        focusRectEl.setAttribute('width', boxW.toFixed(1));
+        focusRectEl.setAttribute('height', boxH.toFixed(1));
+        focusRectEl.setAttribute('rx', '12');
+        focusRectEl.setAttribute('class', 'subzone-focus-box');
+        overlayGroup.appendChild(focusRectEl);
+
+        // 在虛線框中央加上醒目的「🔍 點此放大密集區」互動膠囊標籤
+        const pillW = 132;
+        const pillH = 28;
+        const pillX = boxX + (boxW - pillW) / 2;
+        const pillY = boxY + (boxH - pillH) / 2;
+
+        const pillGroup = document.createElementNS(ns, 'g');
+        pillGroup.setAttribute('class', 'subzone-click-pill');
+        pillGroup.setAttribute('role', 'button');
+        pillGroup.setAttribute('tabindex', '0');
+        pillGroup.setAttribute('aria-label', `點擊放大檢視 ${subzoneCfg.title}`);
+
+        const pillRect = document.createElementNS(ns, 'rect');
+        pillRect.setAttribute('x', pillX.toFixed(1));
+        pillRect.setAttribute('y', pillY.toFixed(1));
+        pillRect.setAttribute('width', String(pillW));
+        pillRect.setAttribute('height', String(pillH));
+        pillRect.setAttribute('rx', '14');
+        pillRect.setAttribute('class', 'subzone-pill-bg');
+
+        const pillText = document.createElementNS(ns, 'text');
+        pillText.setAttribute('x', (pillX + pillW / 2).toFixed(1));
+        pillText.setAttribute('y', (pillY + 18.5).toFixed(1));
+        pillText.setAttribute('text-anchor', 'middle');
+        pillText.setAttribute('class', 'subzone-pill-text');
+        pillText.textContent = '🔍 點擊放大密集區';
+
+        pillGroup.appendChild(pillRect);
+        pillGroup.appendChild(pillText);
+        pillGroup.addEventListener('mouseenter', () => {
+          if (focusRectEl) focusRectEl.classList.add('is-hovered');
+          const subTotal = subzoneCfg.towns.reduce((sum, name) => sum + (townCounts[name] || 0), 0);
+          onHoverInfo({
+            title: subzoneCfg.title,
+            detail: `共 ${subTotal} 間院所・點擊直接放大檢視各行政區`
+          });
+        });
+        pillGroup.addEventListener('mouseleave', () => {
+          if (focusRectEl) focusRectEl.classList.remove('is-hovered');
+          onHoverInfo(null);
+        });
+        pillGroup.addEventListener('click', () => {
+          if (typeof onEnterSubZoom === 'function') onEnterSubZoom();
+        });
+        pillGroup.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (typeof onEnterSubZoom === 'function') onEnterSubZoom();
+          }
+        });
+
+        labelsGroup.appendChild(pillGroup);
       }
     }
 
