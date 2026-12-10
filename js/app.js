@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=33';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=34';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=33';
+} from './triage-engine.js?v=34';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -236,6 +236,9 @@ function switchTab(tabName, { updateHash = true, scrollToTop = true } = {}) {
   if (updateHash && window.location.hash !== `#${next}`) {
     history.replaceState(null, '', `#${next}`);
   }
+  if (next === 'explorer') {
+    ensureAtlasLoaded();
+  }
   if (scrollToTop) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -360,23 +363,71 @@ function setupAccessibilityControls() {
   el.stopSpeechBtn.addEventListener('click', stopSpeech);
 }
 
-/* ---------- 載入全台醫院資料與標準地理圖資 ---------- */
-async function loadData() {
-  try {
-    const [hospRes, logRes, atlas] = await Promise.all([
-      fetch('./data/hospitals.json', { cache: 'no-store' }),
-      fetch('./data/scrape-log.json', { cache: 'no-store' }).catch(() => null),
-      loadTaiwanAtlas()
-    ]);
+/* ---------- 載入全台醫院資料與延遲背景預載標準地理圖資（極速首屏載入） ---------- */
+let atlasLoadingPromise = null;
+let scrapeLogsLoaded = false;
 
+function ensureAtlasLoaded() {
+  if (state.atlas) return Promise.resolve(state.atlas);
+  if (atlasLoadingPromise) return atlasLoadingPromise;
+  atlasLoadingPromise = loadTaiwanAtlas()
+    .then((atlas) => {
+      state.atlas = atlas;
+      if (state.hospitals.length > 0) {
+        updateExplorerView();
+      }
+      return atlas;
+    })
+    .catch((err) => {
+      console.error('載入台灣地圖圖資失敗：', err);
+      atlasLoadingPromise = null;
+      return null;
+    });
+  return atlasLoadingPromise;
+}
+
+async function ensureScrapeLogsLoaded() {
+  if (scrapeLogsLoaded) return state.scrapeLogs;
+  try {
+    const res = await fetch('./data/scrape-log.json');
+    if (res.ok) {
+      state.scrapeLogs = await res.json();
+      scrapeLogsLoaded = true;
+    }
+  } catch (err) {
+    console.warn('讀取爬蟲紀錄失敗：', err);
+  }
+  return state.scrapeLogs;
+}
+
+function hydrateCachedMetaImmediately() {
+  try {
+    const cached = localStorage.getItem('silver_meta_cache_v1');
+    if (!cached) return;
+    const parsed = JSON.parse(cached);
+    if (parsed && parsed.totalHospitals) {
+      state.meta = parsed;
+      renderMetaBadges();
+    }
+  } catch {
+    // 忽略快取異常
+  }
+}
+
+async function loadData() {
+  hydrateCachedMetaImmediately();
+  try {
+    // 使用瀏覽器標準 HTTP ETag 快取（資料有更新時自動抓取新版，未更新時 304 秒讀）
+    const hospRes = await fetch('./data/hospitals.json');
     if (!hospRes.ok) throw new Error(`HTTP ${hospRes.status}`);
     const data = await hospRes.json();
     state.meta = data.meta || {};
     state.hospitals = data.hospitals || [];
-    state.atlas = atlas;
 
-    if (logRes && logRes.ok) {
-      state.scrapeLogs = await logRes.json();
+    try {
+      localStorage.setItem('silver_meta_cache_v1', JSON.stringify(state.meta));
+    } catch {
+      // 忽略儲存空間限制
     }
 
     renderMetaBadges();
@@ -386,9 +437,18 @@ async function loadData() {
     if (state.activeTab === 'stats') {
       renderStatsPage();
     }
+
+    // 在瀏覽器空閒時於背景靜默預載 500KB 台灣地圖圖資，不卡首頁開啟速度
+    if (state.activeTab === 'explorer') {
+      ensureAtlasLoaded();
+    } else if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => ensureAtlasLoaded(), { timeout: 2000 });
+    } else {
+      setTimeout(() => ensureAtlasLoaded(), 1200);
+    }
   } catch (err) {
     console.error('載入資料失敗：', err);
-    if (el.liveMetaText) el.liveMetaText.textContent = '醫院或地圖資料載入失敗，請重新整理頁面。';
+    if (el.liveMetaText) el.liveMetaText.textContent = '醫院資料載入失敗，請重新整理頁面。';
     el.resultsCountText.textContent = '無法讀取資料（請透過本地伺服器或 GitHub Pages 開啟）';
   }
 }
@@ -997,17 +1057,20 @@ function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = f
   }
 
   updateGeoBannerUI('loading');
+  // 預先啟動地圖圖資載入，確保取得座標時立即具備 368 區多邊形與相鄰區資料
+  const atlasPromise = ensureAtlasLoaded();
 
   navigator.geolocation.getCurrentPosition(
-    (pos) => {
+    async (pos) => {
       const { latitude: lat, longitude: lng } = pos.coords;
+      const atlas = state.atlas || (await atlasPromise);
 
       // 使用內政部 TopoJSON 精準 Point-in-Polygon 判定目前所在縣市與行政區
-      const locatedTown = state.atlas?.findTownByCoords(lat, lng);
+      const locatedTown = atlas?.findTownByCoords(lat, lng);
       const county = locatedTown?.county || '新北市';
       const town = locatedTown?.town || '新店區';
       const key = `${county}-${town}`;
-      const adjacentKeys = state.atlas?.getAdjacentTownKeys(key) || new Set([key]);
+      const adjacentKeys = atlas?.getAdjacentTownKeys(key) || new Set([key]);
       const neighborNames = Array.from(adjacentKeys)
         .filter((k) => k !== key)
         .map((k) => k.split('-')[1]);
@@ -1143,7 +1206,7 @@ function matchesNonGeoFilters(h) {
 }
 
 function updateExplorerView() {
-  if (!state.atlas) return;
+  if (!state.hospitals.length) return;
 
   const baseMatched = state.hospitals.filter(matchesNonGeoFilters);
   const countyCounts = {};
@@ -1198,23 +1261,25 @@ function updateExplorerView() {
 
   updateHoverBanner(null);
 
-  // 渲染標準地理 SVG 地圖（全台 / 縣市全區 / 第二層都會核心區）
-  renderTaiwanGeoMap(el.taiwanMapContainer, {
-    atlas: state.atlas,
-    selectedCounty: state.selectedCounty,
-    selectedTown: state.selectedTown,
-    isSubZoom: activeSubZoom,
-    countyCounts,
-    townCounts,
-    onSelectCounty: handleSelectCounty,
-    onSelectTown: handleSelectTown,
-    onEnterSubZoom: () => {
-      state.isSubZoom = true;
-      updateExplorerView();
-      scrollResultsListToTop();
-    },
-    onHoverInfo: updateHoverBanner
-  });
+  // 渲染標準地理 SVG 地圖（全台 / 縣市全區 / 第二層都會核心區；若圖資尚在背景載入中則先跳過，載完自動補畫）
+  if (state.atlas) {
+    renderTaiwanGeoMap(el.taiwanMapContainer, {
+      atlas: state.atlas,
+      selectedCounty: state.selectedCounty,
+      selectedTown: state.selectedTown,
+      isSubZoom: activeSubZoom,
+      countyCounts,
+      townCounts,
+      onSelectCounty: handleSelectCounty,
+      onSelectTown: handleSelectTown,
+      onEnterSubZoom: () => {
+        state.isSubZoom = true;
+        updateExplorerView();
+        scrollResultsListToTop();
+      },
+      onHoverInfo: updateHoverBanner
+    });
+  }
 
   renderQuickAreaButtons(countyCounts, townCounts);
   syncMobileAreaSelects(countyCounts, townCounts);
@@ -1465,7 +1530,39 @@ function openHospitalModal(h) {
   document.body.style.overflow = 'hidden';
 }
 
-/* ---------- 爬蟲紀錄 Modal ---------- */
+/* ---------- 爬蟲紀錄 Modal（點擊時才按需載入 scrape-log.json） ---------- */
+function renderCrawlerLogRows() {
+  el.crawlerLogTableBody.innerHTML = '';
+  if (!state.scrapeLogs || state.scrapeLogs.length === 0) {
+    el.crawlerLogTableBody.innerHTML = '<tr><td colspan="5">尚無執行紀錄</td></tr>';
+    return;
+  }
+  state.scrapeLogs.slice(0, 10).forEach((log) => {
+    const tr = document.createElement('tr');
+    const triggerMap = {
+      schedule: '排程（每 6 小時）',
+      workflow_dispatch: '雲端定時排程',
+      'local-nhia-sync': '健保署同步',
+      local: '初始化同步'
+    };
+    const lc = log.levelCounts;
+    const dist = lc
+      ? `醫中 ${lc['醫學中心']} / 區域 ${lc['區域醫院']} / 地區 ${lc['地區醫院']}${lc['衛生所'] ? ` / 衛生所 ${lc['衛生所']}` : ''}`
+      : `${log.onlineCount} 間`;
+    const healthNote = log.linkHealth
+      ? `<br /><small>連結巡檢：${log.linkHealth.healthyCount + log.linkHealth.protectedCount}/${log.linkHealth.totalUniqueChecked} 可用（自動修復 ${log.linkHealth.autoHealedCount} 筆）</small>`
+      : '';
+    tr.innerHTML = `
+      <td>${log.runAtTaipei}</td>
+      <td>${log.totalHospitals} 間</td>
+      <td>${dist}${healthNote}</td>
+      <td>${(log.durationMs / 1000).toFixed(2)} 秒</td>
+      <td>${triggerMap[log.trigger] || log.trigger}</td>
+    `;
+    el.crawlerLogTableBody.appendChild(tr);
+  });
+}
+
 function openCrawlerModal() {
   const m = state.meta || {};
   const lh = m.linkHealth;
@@ -1504,38 +1601,15 @@ function openCrawlerModal() {
     el.crawlerStatsGrid.insertAdjacentElement('afterend', box);
   }
 
-  el.crawlerLogTableBody.innerHTML = '';
-  if (!state.scrapeLogs || state.scrapeLogs.length === 0) {
-    el.crawlerLogTableBody.innerHTML = '<tr><td colspan="5">尚無執行紀錄</td></tr>';
-  } else {
-    state.scrapeLogs.slice(0, 10).forEach((log) => {
-      const tr = document.createElement('tr');
-      const triggerMap = {
-        schedule: '排程（每 6 小時）',
-        workflow_dispatch: '雲端定時排程',
-        'local-nhia-sync': '健保署同步',
-        local: '初始化同步'
-      };
-      const lc = log.levelCounts;
-      const dist = lc
-        ? `醫中 ${lc['醫學中心']} / 區域 ${lc['區域醫院']} / 地區 ${lc['地區醫院']}${lc['衛生所'] ? ` / 衛生所 ${lc['衛生所']}` : ''}`
-        : `${log.onlineCount} 間`;
-      const healthNote = log.linkHealth
-        ? `<br /><small>連結巡檢：${log.linkHealth.healthyCount + log.linkHealth.protectedCount}/${log.linkHealth.totalUniqueChecked} 可用（自動修復 ${log.linkHealth.autoHealedCount} 筆）</small>`
-        : '';
-      tr.innerHTML = `
-        <td>${log.runAtTaipei}</td>
-        <td>${log.totalHospitals} 間</td>
-        <td>${dist}${healthNote}</td>
-        <td>${(log.durationMs / 1000).toFixed(2)} 秒</td>
-        <td>${triggerMap[log.trigger] || log.trigger}</td>
-      `;
-      el.crawlerLogTableBody.appendChild(tr);
-    });
-  }
-
   el.crawlerModal.hidden = false;
   document.body.style.overflow = 'hidden';
+
+  if (scrapeLogsLoaded) {
+    renderCrawlerLogRows();
+  } else {
+    el.crawlerLogTableBody.innerHTML = '<tr><td colspan="5">正在載入最近執行紀錄…</td></tr>';
+    ensureScrapeLogsLoaded().then(renderCrawlerLogRows);
+  }
 }
 
 function openStatusInfoModal(kind = 'nhia') {
@@ -2340,8 +2414,8 @@ function runWelcomeSplashAnimation() {
     el.skipSplashBtn.addEventListener('click', finishSplash);
   }
 
-  // 下方進度條從 0% 跑到 100%，完成後直接切換顯示首頁
-  const loadDuration = 1250;
+  // 下方進度條從 0% 跑到 100%，完成後直接切換顯示首頁（0.75 秒輕快節奏）
+  const loadDuration = 750;
   const startTime = performance.now();
 
   const tick = (now) => {

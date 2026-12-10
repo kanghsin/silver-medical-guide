@@ -7,8 +7,10 @@
   <meta name="description" content="就醫一路通：專為銀髮族與照護家屬設計的全台近 800 間醫院與衛生所導航網站，整合首頁安心就醫小幫手、AI 症狀科別評估、內政部標準台灣 22 縣市與 368 行政區放大地圖，每 6 小時自動同步衛福部健保署開放資料。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=33" />
+  <link rel="preload" href="./data/hospitals.json" as="fetch" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="css/styles.css?v=34" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完淡出進入首頁 ==================== -->
@@ -880,6 +882,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=33"></script>
+  <script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>
