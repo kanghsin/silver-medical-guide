@@ -4,13 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>就醫一路通｜全台銀髮友善醫院地圖、AI 症狀評估與官方掛號導航</title>
-  <meta name="description" content="就醫一路通：專為銀髮族與照護家屬設計的全台近 800 間醫院與衛生所導航網站，整合首頁安心就醫小幫手、AI 症狀科別評估、內政部標準台灣 22 縣市與 368 行政區放大地圖，每 6 小時自動同步衛福部健保署開放資料。" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <meta name="description" content="就醫一路通：專為銀髮族與照護家屬設計的全台 805 間醫院與衛生所導航網站，整合首頁安心就醫小幫手、AI 症狀科別評估、內政部標準台灣 22 縣市與 368 行政區放大地圖，每 6 小時自動同步衛福部健保署開放資料。" />
   <link rel="preload" href="./data/hospitals.json" as="fetch" crossorigin="anonymous" />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="css/styles.css?v=34" />
+  <link rel="modulepreload" href="js/app.js?v=35" />
+  <link rel="modulepreload" href="js/taiwan-map.js?v=35" />
+  <link rel="modulepreload" href="js/triage-engine.js?v=35" />
+  <link rel="stylesheet" href="css/styles.css?v=35" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完淡出進入首頁 ==================== -->
@@ -134,27 +133,27 @@
 
           <div class="home-stats-bar" id="homeStatsBar">
             <button type="button" class="home-stat-item" data-stats-category="全部">
-              <strong id="statTotalHosp">—</strong>
+              <strong id="statTotalHosp">805 間</strong>
               <span>全台醫療院所總數</span>
               <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="醫學中心">
-              <strong id="statCenterCount">—</strong>
+              <strong id="statCenterCount">29 間</strong>
               <span>醫學中心</span>
               <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="區域醫院">
-              <strong id="statRegionalCount">—</strong>
+              <strong id="statRegionalCount">94 間</strong>
               <span>區域醫院</span>
               <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="地區醫院">
-              <strong id="statDistrictCount">—</strong>
+              <strong id="statDistrictCount">335 間</strong>
               <span>地區醫院</span>
               <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="衛生所">
-              <strong id="statHealthCenterCount">—</strong>
+              <strong id="statHealthCenterCount">347 間</strong>
               <span>在地公立衛生所</span>
               <em class="stat-click-hint">統計清單 ↗</em>
             </button>
@@ -858,30 +857,61 @@
     <span class="top-text">頂端</span>
   </button>
 
-  <!-- 防卡死保護：確保任何情況下略過按鈕皆可用，且動畫不會永久遮擋主頁 -->
+  <!-- 極速零等待開場進度條（直接於 HTML 內即時執行，不等外部 JS 下載，約 0.65 秒跑完直接進入首頁） -->
   <script>
     (function () {
+      var splash = document.getElementById('splashScreen');
+      var fill = document.getElementById('splashBarFill');
+      var pctEl = document.getElementById('splashPercent');
+      var bar = document.getElementById('splashProgressBar');
+      var done = false;
+      var rafId = null;
+
       var dismiss = function () {
-        var s = document.getElementById('splashScreen');
-        if (s) {
-          s.classList.add('phase-exit');
-          s.style.display = 'none';
+        if (done) return;
+        done = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (splash) {
+          splash.classList.add('phase-exit');
+          splash.style.display = 'none';
         }
         document.body.classList.remove('splash-active');
       };
+
       var skip = document.getElementById('skipSplashBtn');
       if (skip) skip.addEventListener('click', dismiss);
-      setTimeout(function () {
-        var pct = document.getElementById('splashPercent');
-        if (pct && pct.textContent === '0%') dismiss();
-      }, 2200);
-      setTimeout(dismiss, 5500);
+
+      var duration = 650;
+      var start = performance.now();
+      var tick = function (now) {
+        if (done) return;
+        var raw = Math.min((now - start) / duration, 1);
+        var eased = 1 - Math.pow(1 - raw, 2.2);
+        var pct = Math.round(eased * 100);
+        if (fill) fill.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (bar) bar.setAttribute('aria-valuenow', String(pct));
+        if (raw < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          setTimeout(dismiss, 40);
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+      setTimeout(dismiss, 1800);
+
+      // 註冊 Service Worker 讓後續造訪與切頁幾乎瞬開，同時背景同步每 6 小時最新資料
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
     })();
   </script>
 
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=34"></script>
+  <script type="module" src="js/app.js?v=35"></script>
 </body>
 </html>

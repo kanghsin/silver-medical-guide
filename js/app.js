@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=34';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=35';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=34';
+} from './triage-engine.js?v=35';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -2388,57 +2388,6 @@ function bindEvents() {
   }
 }
 
-/* ---------- 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完直接跳到首頁 ---------- */
-function runWelcomeSplashAnimation() {
-  const splash = el.splashScreen;
-  if (!splash) {
-    document.body.classList.remove('splash-active');
-    return;
-  }
-
-  let cancelled = false;
-  let rafId = null;
-  const timers = [];
-
-  const finishSplash = () => {
-    if (cancelled) return;
-    cancelled = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    timers.forEach((t) => clearTimeout(t));
-    splash.classList.add('phase-exit');
-    splash.style.display = 'none';
-    document.body.classList.remove('splash-active');
-  };
-
-  if (el.skipSplashBtn) {
-    el.skipSplashBtn.addEventListener('click', finishSplash);
-  }
-
-  // 下方進度條從 0% 跑到 100%，完成後直接切換顯示首頁（0.75 秒輕快節奏）
-  const loadDuration = 750;
-  const startTime = performance.now();
-
-  const tick = (now) => {
-    if (cancelled) return;
-    const raw = Math.min((now - startTime) / loadDuration, 1);
-    const eased = 1 - Math.pow(1 - raw, 2.2);
-    const pct = Math.round(eased * 100);
-
-    if (el.splashBarFill) el.splashBarFill.style.width = `${pct}%`;
-    if (el.splashPercent) el.splashPercent.textContent = `${pct}%`;
-    if (el.splashProgressBar) el.splashProgressBar.setAttribute('aria-valuenow', String(pct));
-
-    if (raw < 1) {
-      rafId = requestAnimationFrame(tick);
-    } else {
-      const doneTimer = setTimeout(finishSplash, 60);
-      timers.push(doneTimer);
-    }
-  };
-
-  rafId = requestAnimationFrame(tick);
-}
-
 function init() {
   // 關閉瀏覽器自動記憶捲動位置，確保每次重新整理都回到首頁最上方
   if ('scrollRestoration' in history) {
@@ -2458,7 +2407,6 @@ function init() {
   });
   window.scrollTo(0, 0);
 
-  runWelcomeSplashAnimation();
   loadData();
 }
 
