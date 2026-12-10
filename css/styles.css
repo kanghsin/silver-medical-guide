@@ -96,7 +96,7 @@ body.splash-active {
   overflow: hidden;
 }
 
-/* ==================== 開場歡迎動畫：就醫一路通 + 趴數條 → 五字圍成圓形向外散開 ==================== */
+/* ==================== 開場歡迎畫面：就醫一路通 + 進度條 → 跑完淡出進入首頁 ==================== */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -105,7 +105,7 @@ body.splash-active {
   place-items: center;
   background: radial-gradient(circle at 50% 42%, #f4faff 0%, #dceeff 52%, #bddcf9 100%);
   overflow: hidden;
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
 }
 
 .splash-screen.phase-exit {
@@ -140,100 +140,35 @@ body.splash-active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 24px;
   width: 100%;
-  height: 100%;
-}
-
-.splash-circle-halo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  border: 3px dashed rgba(43, 125, 233, 0.38);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0%, rgba(186, 224, 255, 0.15) 70%, transparent 100%);
-  transform: translate(-50%, -50%) scale(0.4);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-}
-
-.splash-screen.phase-circle .splash-circle-halo {
-  transform: translate(-50%, -50%) scale(1);
-  opacity: 1;
-}
-
-.splash-screen.phase-burst .splash-circle-halo {
-  transform: translate(-50%, -50%) scale(3.4);
-  opacity: 0;
-  transition: transform 0.72s cubic-bezier(0.32, 0, 0.67, 0), opacity 0.6s ease;
+  padding: 0 20px;
 }
 
 .splash-chars {
-  position: relative;
-  width: 0;
-  height: 0;
-  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 14px);
 }
 
 .splash-char {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 72px;
-  height: 72px;
-  margin-left: -36px;
-  margin-top: -36px;
+  width: clamp(54px, 14vw, 72px);
+  height: clamp(54px, 14vw, 72px);
   display: grid;
   place-items: center;
-  font-size: clamp(2.2rem, 5.5vw, 3.1rem);
+  font-size: clamp(1.85rem, 5.2vw, 2.85rem);
   font-weight: 800;
   color: #1b64c7;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   border: 2.5px solid #96c5f7;
-  border-radius: 20px;
-  box-shadow: 0 10px 26px rgba(43, 125, 233, 0.22);
-  transform: translate(var(--tx, 0px), var(--ty, -38px)) scale(var(--sc, 1)) rotate(var(--rot, 0deg));
-  opacity: var(--op, 1);
-  transition:
-    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 0.55s ease,
-    opacity 0.55s ease,
-    box-shadow 0.45s ease;
-  will-change: transform, opacity;
-}
-
-.splash-screen.phase-circle .splash-char {
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ffffff 0%, #e4f2ff 100%);
-  border-color: #2b7de9;
-  box-shadow: 0 12px 30px rgba(43, 125, 233, 0.32);
-}
-
-.splash-screen.phase-burst .splash-char {
-  border-radius: 50%;
-  transition:
-    transform 0.78s cubic-bezier(0.55, 0.06, 0.68, 0.19),
-    opacity 0.68s ease-in;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(43, 125, 233, 0.2);
 }
 
 .splash-progress-wrap {
-  position: absolute;
-  top: calc(50% + 56px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(360px, 82vw);
+  width: min(360px, 84vw);
   text-align: center;
-  z-index: 2;
-  transition: opacity 0.32s ease, transform 0.32s ease;
-}
-
-.splash-screen.phase-circle .splash-progress-wrap,
-.splash-screen.phase-burst .splash-progress-wrap {
-  opacity: 0;
-  transform: translate(-50%, 16px);
-  pointer-events: none;
 }
 
 .splash-tagline {

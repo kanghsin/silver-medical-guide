@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=30';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=31';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=30';
+} from './triage-engine.js?v=31';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -2314,7 +2314,7 @@ function bindEvents() {
   }
 }
 
-/* ---------- 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形後往螢幕外散開 ---------- */
+/* ---------- 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完淡出顯示首頁 ---------- */
 function runWelcomeSplashAnimation() {
   const splash = el.splashScreen;
   if (!splash) {
@@ -2322,7 +2322,6 @@ function runWelcomeSplashAnimation() {
     return;
   }
 
-  const chars = Array.from(splash.querySelectorAll('.splash-char'));
   let cancelled = false;
   let rafId = null;
   const timers = [];
@@ -2336,32 +2335,20 @@ function runWelcomeSplashAnimation() {
     document.body.classList.remove('splash-active');
     setTimeout(() => {
       splash.style.display = 'none';
-    }, 680);
+    }, 620);
   };
 
   if (el.skipSplashBtn) {
     el.skipSplashBtn.addEventListener('click', finishSplash);
   }
 
-  // 步驟 1：五字「就醫一路通」在正中央排成一列
-  const spacing = Math.min(86, Math.max(54, (window.innerWidth - 48) / 5));
-  chars.forEach((ch, idx) => {
-    const x = (idx - 2) * spacing;
-    ch.style.setProperty('--tx', `${x.toFixed(1)}px`);
-    ch.style.setProperty('--ty', '-38px');
-    ch.style.setProperty('--sc', '1');
-    ch.style.setProperty('--rot', '0deg');
-    ch.style.setProperty('--op', '1');
-  });
-
-  // 步驟 2：下方趴數條流暢從 0% 跑到 100%
-  const loadDuration = 1450;
+  // 下方進度條流暢從 0% 跑到 100%，完成後平滑淡出進入首頁
+  const loadDuration = 1350;
   const startTime = performance.now();
 
   const tick = (now) => {
     if (cancelled) return;
     const raw = Math.min((now - startTime) / loadDuration, 1);
-    // 柔順加速再收尾到 100%
     const eased = 1 - Math.pow(1 - raw, 2.2);
     const pct = Math.round(eased * 100);
 
@@ -2372,43 +2359,8 @@ function runWelcomeSplashAnimation() {
     if (raw < 1) {
       rafId = requestAnimationFrame(tick);
     } else {
-      // 步驟 3（達 100%）：「就醫一路通」五字圍成圓形
-      const circleRadius = Math.min(112, Math.max(76, window.innerWidth * 0.24));
-      splash.classList.add('phase-circle');
-
-      chars.forEach((ch, idx) => {
-        const angleDeg = -90 + idx * 72; // 正五邊形均分圓周
-        const rad = (angleDeg * Math.PI) / 180;
-        const cx = Math.cos(rad) * circleRadius;
-        const cy = Math.sin(rad) * circleRadius;
-        ch.style.setProperty('--tx', `${cx.toFixed(1)}px`);
-        ch.style.setProperty('--ty', `${cy.toFixed(1)}px`);
-        ch.style.setProperty('--sc', '1.08');
-        ch.style.setProperty('--rot', `${(idx - 2) * 8}deg`);
-      });
-
-      // 步驟 4：停留片刻展示圓形後，五字沿圓周放射狀往螢幕外散開！
-      const burstTimer = setTimeout(() => {
-        if (cancelled) return;
-        splash.classList.add('phase-burst');
-        const burstRadius = Math.max(window.innerWidth, window.innerHeight) * 0.92;
-
-        chars.forEach((ch, idx) => {
-          const angleDeg = -90 + idx * 72;
-          const rad = (angleDeg * Math.PI) / 180;
-          const bx = Math.cos(rad) * burstRadius;
-          const by = Math.sin(rad) * burstRadius;
-          ch.style.setProperty('--tx', `${bx.toFixed(1)}px`);
-          ch.style.setProperty('--ty', `${by.toFixed(1)}px`);
-          ch.style.setProperty('--sc', '1.45');
-          ch.style.setProperty('--rot', `${angleDeg + 110}deg`);
-          ch.style.setProperty('--op', '0');
-        });
-
-        const exitTimer = setTimeout(finishSplash, 480);
-        timers.push(exitTimer);
-      }, 720);
-      timers.push(burstTimer);
+      const fadeTimer = setTimeout(finishSplash, 180);
+      timers.push(fadeTimer);
     }
   };
 
