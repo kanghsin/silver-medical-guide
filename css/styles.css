@@ -2152,11 +2152,19 @@ body.high-contrast .feature-chip.is-active {
   color: #000000;
 }
 
+/* 桌機版確保右側清單區塊至少有滿欄高度，選區後即使該區院所很少，也能將「地址篩選結果＋定位／重設鈕」穩穩捲至右側最上方 */
+@media (min-width: 1081px) {
+  .results-list-section {
+    min-height: calc(100vh - 104px);
+  }
+}
+
 .results-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 4px 0;
   margin-bottom: 14px;
   flex-wrap: wrap;
 }

@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=25';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=26';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=25';
+} from './triage-engine.js?v=26';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -614,7 +614,19 @@ function scrollMobileToHospitalListFirstItem() {
   });
 }
 
-function setMobileExplorerMode(mode, { scrollTop = false, scrollToListFirst = false } = {}) {
+function scrollMobileToMap() {
+  if (!isMobileExplorerViewport()) return;
+  requestAnimationFrame(() => {
+    const target = document.querySelector('#panel-explorer .map-panel') || el.taiwanMapContainer;
+    if (!target) return;
+    const stickyBar = document.querySelector('.primary-tabs-bar');
+    const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 8 : 74;
+    const targetY = Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+  });
+}
+
+function setMobileExplorerMode(mode, { scrollTop = false, scrollToListFirst = false, scrollToMap = false } = {}) {
   state.mobileExplorerMode = mode === 'list' ? 'list' : 'map';
   if (el.explorerLayout) {
     el.explorerLayout.classList.toggle('mobile-mode-map', state.mobileExplorerMode === 'map');
@@ -632,6 +644,8 @@ function setMobileExplorerMode(mode, { scrollTop = false, scrollToListFirst = fa
   }
   if (scrollToListFirst && isMobileExplorerViewport()) {
     scrollMobileToHospitalListFirstItem();
+  } else if (scrollToMap && isMobileExplorerViewport()) {
+    scrollMobileToMap();
   } else if (scrollTop && isMobileExplorerViewport()) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -687,24 +701,27 @@ function updateMobileFilterBadge() {
 
 function scrollToHospitalListTop() {
   requestAnimationFrame(() => {
-    const target = el.resultsCountText || el.hospitalListContainer;
-    if (!target) return;
+    const toolbar = el.resultsCountText?.closest('.results-toolbar') || el.resultsCountText || el.hospitalListContainer;
+    if (!toolbar) return;
     const stickyBar = document.querySelector('.primary-tabs-bar');
     const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 10 : 76;
 
     if (isMobileExplorerViewport()) {
-      const targetY = Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset);
+      const targetY = Math.max(0, window.scrollY + toolbar.getBoundingClientRect().top - offset);
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     } else {
-      // 桌機版：先將地圖與清單雙欄區對齊置頂列下方，再把右側清單欄內部精準捲至清單頂端
+      // 桌機版：先將地圖與清單雙欄區對齊置頂列下方，再把右側清單欄內部精準捲至「地址篩選結果＋定位／重設功能列」頂端
       const layoutEl = el.explorerLayout || document.querySelector('.explorer-layout');
       if (layoutEl) {
         const layoutY = Math.max(0, window.scrollY + layoutEl.getBoundingClientRect().top - offset);
         window.scrollTo({ top: layoutY, behavior: 'smooth' });
       }
-      const resultsPanel = target.closest('.results-panel');
-      if (resultsPanel && resultsPanel.scrollHeight > resultsPanel.clientHeight + 4) {
-        const panelTop = Math.max(0, target.offsetTop - resultsPanel.offsetTop - 10);
+      const resultsPanel = toolbar.closest('.results-panel');
+      if (resultsPanel) {
+        const panelTop = Math.max(
+          0,
+          resultsPanel.scrollTop + toolbar.getBoundingClientRect().top - resultsPanel.getBoundingClientRect().top
+        );
         resultsPanel.scrollTo({ top: panelTop, behavior: 'smooth' });
       }
     }
@@ -1011,14 +1028,19 @@ function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = f
   );
 }
 
-// 點擊地圖區域後：僅讓「右側院所清單欄」在自身容器內平滑捲回頂端，整個頁面與左側地圖完全不動！
+// 點擊地圖區域後：僅讓「右側院所清單欄」在自身容器內平滑捲至「地址篩選結果＋定位／重設功能列」最上方，整個頁面與左側地圖完全不動！
 function scrollResultsListToTop() {
   if (!el.resultsCountText) return;
-  const resultsPanel = el.resultsCountText.closest('.results-panel');
-  if (resultsPanel && resultsPanel.scrollHeight > resultsPanel.clientHeight + 4) {
-    // 桌機雙欄獨立捲動：只捲動右側清單欄至結果列頂端，絕不牽動整頁與左側地圖
-    const targetTop = Math.max(0, el.resultsCountText.offsetTop - resultsPanel.offsetTop - 10);
-    resultsPanel.scrollTo({ top: targetTop, behavior: 'smooth' });
+  const toolbar = el.resultsCountText.closest('.results-toolbar') || el.resultsCountText;
+  const resultsPanel = toolbar.closest('.results-panel');
+  if (resultsPanel) {
+    requestAnimationFrame(() => {
+      const targetTop = Math.max(
+        0,
+        resultsPanel.scrollTop + toolbar.getBoundingClientRect().top - resultsPanel.getBoundingClientRect().top
+      );
+      resultsPanel.scrollTo({ top: targetTop, behavior: 'smooth' });
+    });
   }
 
   el.resultsCountText.classList.remove('results-flash');
@@ -1032,16 +1054,9 @@ function handleSelectCounty(county) {
   state.isSubZoom = false;
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
-  // 手機版點完縣市後保持在地圖模式檢視該縣市各行政區，並輕微捲到地圖頂端方便選區
+  // 手機版點完縣市後保持在地圖模式檢視該縣市各行政區，並精準捲到地圖區域方便選區
   if (isMobileExplorerViewport()) {
-    setMobileExplorerMode('map');
-    const bar = document.getElementById('mobileExplorerBar');
-    if (bar) {
-      const stickyBar = document.querySelector('.primary-tabs-bar');
-      const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 8 : 74;
-      const y = Math.max(0, window.scrollY + bar.getBoundingClientRect().top - offset);
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    setMobileExplorerMode('map', { scrollToMap: true });
   } else {
     scrollResultsListToTop();
   }
@@ -1915,7 +1930,7 @@ function bindEvents() {
 
   if (el.backToMapFromListBtn) {
     el.backToMapFromListBtn.addEventListener('click', () => {
-      setMobileExplorerMode('map', { scrollTop: true });
+      setMobileExplorerMode('map', { scrollToMap: true });
     });
   }
 
@@ -1924,7 +1939,7 @@ function bindEvents() {
     if (!btn) return;
     btn.addEventListener('click', () => {
       const mode = btn.dataset.mobileMode;
-      setMobileExplorerMode(mode, mode === 'list' ? { scrollToListFirst: true } : { scrollTop: true });
+      setMobileExplorerMode(mode, mode === 'list' ? { scrollToListFirst: true } : { scrollToMap: true });
     });
   });
 
