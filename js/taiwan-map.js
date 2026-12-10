@@ -354,6 +354,8 @@ export function renderTaiwanGeoMap(container, {
   const ns = 'http://www.w3.org/2000/svg';
   container.innerHTML = '';
 
+  const canHover = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover)').matches;
+
   const svg = document.createElementNS(ns, 'svg');
   // 放大比例的寬敞畫布（540 x 650），讓台灣本島超大、長輩看字更清楚
   svg.setAttribute('viewBox', '0 0 540 650');
@@ -436,10 +438,12 @@ export function renderTaiwanGeoMap(container, {
         }
       };
 
-      path.addEventListener('mouseenter', notifyHover);
-      path.addEventListener('focus', notifyHover);
-      path.addEventListener('mouseleave', clearHover);
-      path.addEventListener('blur', clearHover);
+      if (canHover) {
+        path.addEventListener('mouseenter', notifyHover);
+        path.addEventListener('focus', notifyHover);
+        path.addEventListener('mouseleave', clearHover);
+        path.addEventListener('blur', clearHover);
+      }
       path.addEventListener('click', handleActivate);
       path.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -544,18 +548,20 @@ export function renderTaiwanGeoMap(container, {
 
         pillGroup.appendChild(pillRect);
         pillGroup.appendChild(pillText);
-        pillGroup.addEventListener('mouseenter', () => {
-          if (focusRectEl) focusRectEl.classList.add('is-hovered');
-          const subTotal = subzoneCfg.towns.reduce((sum, name) => sum + (townCounts[name] || 0), 0);
-          onHoverInfo({
-            title: subzoneCfg.title,
-            detail: `共 ${subTotal} 間院所・點擊直接放大檢視各行政區`
+        if (canHover) {
+          pillGroup.addEventListener('mouseenter', () => {
+            if (focusRectEl) focusRectEl.classList.add('is-hovered');
+            const subTotal = subzoneCfg.towns.reduce((sum, name) => sum + (townCounts[name] || 0), 0);
+            onHoverInfo({
+              title: subzoneCfg.title,
+              detail: `共 ${subTotal} 間院所・點擊直接放大檢視各行政區`
+            });
           });
-        });
-        pillGroup.addEventListener('mouseleave', () => {
-          if (focusRectEl) focusRectEl.classList.remove('is-hovered');
-          onHoverInfo(null);
-        });
+          pillGroup.addEventListener('mouseleave', () => {
+            if (focusRectEl) focusRectEl.classList.remove('is-hovered');
+            onHoverInfo(null);
+          });
+        }
         pillGroup.addEventListener('click', () => {
           if (typeof onEnterSubZoom === 'function') onEnterSubZoom();
         });
@@ -616,10 +622,12 @@ export function renderTaiwanGeoMap(container, {
       });
     };
 
-    path.addEventListener('mouseenter', notifyHover);
-    path.addEventListener('focus', notifyHover);
-    path.addEventListener('mouseleave', () => onHoverInfo(null));
-    path.addEventListener('blur', () => onHoverInfo(null));
+    if (canHover) {
+      path.addEventListener('mouseenter', notifyHover);
+      path.addEventListener('focus', notifyHover);
+      path.addEventListener('mouseleave', () => onHoverInfo(null));
+      path.addEventListener('blur', () => onHoverInfo(null));
+    }
     path.addEventListener('click', () => onSelectCounty(c.county));
     path.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -669,8 +677,10 @@ export function renderTaiwanGeoMap(container, {
       });
     };
 
-    frame.addEventListener('mouseenter', notifyHover);
-    frame.addEventListener('mouseleave', () => onHoverInfo(null));
+    if (canHover) {
+      frame.addEventListener('mouseenter', notifyHover);
+      frame.addEventListener('mouseleave', () => onHoverInfo(null));
+    }
     frame.addEventListener('click', () => onSelectCounty(spec.county));
     insetFramesGroup.appendChild(frame);
 
@@ -688,10 +698,12 @@ export function renderTaiwanGeoMap(container, {
     path.setAttribute('tabindex', '0');
     path.setAttribute('role', 'button');
     path.setAttribute('aria-label', `${spec.county}，符合 ${count} 間醫療院所，點擊放大`);
-    path.addEventListener('mouseenter', notifyHover);
-    path.addEventListener('focus', notifyHover);
-    path.addEventListener('mouseleave', () => onHoverInfo(null));
-    path.addEventListener('blur', () => onHoverInfo(null));
+    if (canHover) {
+      path.addEventListener('mouseenter', notifyHover);
+      path.addEventListener('focus', notifyHover);
+      path.addEventListener('mouseleave', () => onHoverInfo(null));
+      path.addEventListener('blur', () => onHoverInfo(null));
+    }
     path.addEventListener('click', () => onSelectCounty(spec.county));
     path.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {

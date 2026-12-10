@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=21';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=22';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=21';
+} from './triage-engine.js?v=22';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -977,18 +977,32 @@ function handleSelectCounty(county) {
   state.isSubZoom = false;
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
-  scrollResultsListToTop();
+  // 手機版點完縣市後保持在地圖模式檢視該縣市各行政區，並輕微捲到地圖頂端方便選區
+  if (isMobileExplorerViewport()) {
+    setMobileExplorerMode('map');
+    const bar = document.getElementById('mobileExplorerBar');
+    if (bar) {
+      const stickyBar = document.querySelector('.primary-tabs-bar');
+      const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 8 : 74;
+      const y = Math.max(0, window.scrollY + bar.getBoundingClientRect().top - offset);
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  } else {
+    scrollResultsListToTop();
+  }
 }
 
 function handleSelectTown(town) {
-  state.selectedTown = state.selectedTown === town ? null : town;
+  const isMobile = isMobileExplorerViewport();
+  // 手機版點選行政區一律直接選取並立刻跳轉到該區域的醫療院所清單表！
+  state.selectedTown = isMobile ? town : (state.selectedTown === town ? null : town);
   state.displayLimit = PAGE_SIZE;
-  // 手機版選完特定行政區後，自動切換到醫院清單立刻看到結果！
-  if (state.selectedTown && isMobileExplorerViewport()) {
-    setMobileExplorerMode('list', { scrollTop: true });
-  }
   updateExplorerView();
-  scrollResultsListToTop();
+  if (isMobile && state.selectedTown) {
+    setMobileExplorerMode('list', { scrollTop: true });
+  } else {
+    scrollResultsListToTop();
+  }
 }
 
 // 智慧中文醫院搜尋比對：自動將「台→臺」、支援俗稱簡稱與依序模糊比對（如「台北聯合醫院」可命中「臺北市立聯合醫院」）

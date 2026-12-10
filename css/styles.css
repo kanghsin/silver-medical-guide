@@ -1758,6 +1758,8 @@ body.high-contrast .map-stage {
   stroke-width: 1.25;
   stroke-linejoin: round;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: fill 0.14s ease, stroke-width 0.14s ease;
 }
 
@@ -3142,20 +3144,21 @@ body.high-contrast .back-to-top-btn {
     padding: 14px;
   }
 
-  /* 手機觸控不需要「將滑鼠移至地圖…」閒置提示列 */
-  .map-hover-banner:not(.is-hovering) {
-    display: none;
+  /* 手機／觸控裝置完全隱藏滑鼠懸停條，避免觸碰瞬間高度跳動吃掉 click 事件！ */
+  .map-hover-banner {
+    display: none !important;
   }
 
   .map-stage {
-    max-width: 420px;
+    max-width: 390px;
     margin: 0 auto;
   }
 
   .taiwan-svg {
-    max-height: 54vh;
-    width: auto;
-    max-width: 100%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 540 / 650;
+    display: block;
     margin: 0 auto;
   }
 
