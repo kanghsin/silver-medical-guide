@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=27';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=28';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=27';
+} from './triage-engine.js?v=28';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -210,9 +210,9 @@ const el = {
   statsShowAllBtn: document.getElementById('statsShowAllBtn')
 };
 
-/* ---------- 分頁切換（首頁 / AI 症狀評估 / 全台醫院地圖 / 類別統計頁） ---------- */
+/* ---------- 分頁切換（首頁 / AI 症狀評估 / 全台醫院地圖 / 類別統計頁 / 安心就醫小幫手獨立頁） ---------- */
 function switchTab(tabName, { updateHash = true, scrollToTop = true } = {}) {
-  const validTabs = ['home', 'triage', 'explorer', 'stats'];
+  const validTabs = ['home', 'triage', 'explorer', 'stats', 'guide'];
   const next = validTabs.includes(tabName) ? tabName : 'home';
   state.activeTab = next;
 
@@ -1978,7 +1978,7 @@ function bindEvents() {
   // URL Hash 切換同步
   window.addEventListener('hashchange', () => {
     const hash = window.location.hash.replace('#', '');
-    if (['home', 'triage', 'explorer'].includes(hash)) {
+    if (['home', 'triage', 'explorer', 'guide'].includes(hash)) {
       switchTab(hash, { updateHash: false });
     }
   });

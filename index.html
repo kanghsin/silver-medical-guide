@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=27" />
+  <link rel="stylesheet" href="css/styles.css?v=28" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -93,40 +93,40 @@
   </nav>
 
   <main id="main-content">
-    <!-- ==================== 分頁一：首頁（標題、介紹、安心就醫小幫手） ==================== -->
+    <!-- ==================== 分頁一：首頁（簡潔導覽入口＋統計數據＋安心就醫小幫手橫條） ==================== -->
     <section id="panel-home" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-home">
       <div class="home-hero">
         <div class="container">
           <h1 class="home-title">就醫一路通<br /><span class="title-accent">陪長輩找對科別、看對醫院的安心導航</span></h1>
           <p class="home-intro-text">
-            專為銀髮長輩與照護家屬打造的醫療查詢平台。不知道身體不適要掛哪一科？先用 <strong>AI 症狀評估</strong> 幫您初步分診；想找住家附近的公立／私立醫院或在地衛生所？打開 <strong>全台醫院地圖</strong>，完整收錄衛福部健保署全台營業中醫院與公立衛生所，涵蓋 22 縣市與各鄉鎮市區，並每 6 小時自動同步最新開放資料。
+            不知道看哪一科？想找住家附近的醫院或衛生所？點選下方功能馬上查。
           </p>
 
           <div class="home-entry-grid">
             <button type="button" class="entry-card" data-tab-trigger="triage">
               <div class="entry-icon-wrap">🩺</div>
               <div class="entry-body">
-                <h2>前往 AI 症狀評估</h2>
-                <p>勾選常見銀髮不適症狀或語音輸入，立即獲得建議掛號科別與看診前準備清單，一鍵帶入醫院地圖。</p>
-                <span class="entry-cta">立即開始評估 →</span>
+                <h2>AI 症狀評估</h2>
+                <p>勾選症狀或用語音說，馬上知道要掛哪一科。</p>
+                <span class="entry-cta">開始評估 →</span>
               </div>
             </button>
 
             <button type="button" class="entry-card" data-tab-trigger="explorer">
               <div class="entry-icon-wrap">🗺️</div>
               <div class="entry-body">
-                <h2>探索全台醫院地圖</h2>
-                <p>點選大尺寸台灣地圖放大檢視各縣市與行政區，完整收錄全台 805 間醫院與公立衛生所，直連掛號官網。</p>
-                <span class="entry-cta">開啟互動地圖 →</span>
+                <h2>全台醫院地圖</h2>
+                <p>點地圖查各縣市醫院與衛生所，直連網路掛號。</p>
+                <span class="entry-cta">開啟地圖 →</span>
               </div>
             </button>
 
             <button type="button" class="entry-card entry-card-geo" id="homeLocateBtn">
               <div class="entry-icon-wrap">📍</div>
               <div class="entry-body">
-                <h2>定位推薦最近醫院</h2>
-                <p>開啟目前定位，立刻計算距離並由近到遠列出離您最近的醫院與衛生所，附帶路線導航與網路掛號。</p>
-                <span class="entry-cta">立即定位推薦 →</span>
+                <h2>定位最近醫院</h2>
+                <p>自動找您所在區與相鄰區域最近的醫院並導航。</p>
+                <span class="entry-cta">立即定位 →</span>
               </div>
             </button>
           </div>
@@ -135,133 +135,41 @@
             <button type="button" class="home-stat-item" data-stats-category="全部">
               <strong id="statTotalHosp">—</strong>
               <span>全台醫療院所總數</span>
-              <em class="stat-click-hint">查看統計清單 →</em>
+              <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="醫學中心">
               <strong id="statCenterCount">—</strong>
               <span>醫學中心</span>
-              <em class="stat-click-hint">查看統計清單 →</em>
+              <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="區域醫院">
               <strong id="statRegionalCount">—</strong>
               <span>區域醫院</span>
-              <em class="stat-click-hint">查看統計清單 →</em>
+              <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="地區醫院">
               <strong id="statDistrictCount">—</strong>
               <span>地區醫院</span>
-              <em class="stat-click-hint">查看統計清單 →</em>
+              <em class="stat-click-hint">統計清單 ↗</em>
             </button>
             <button type="button" class="home-stat-item" data-stats-category="衛生所">
               <strong id="statHealthCenterCount">—</strong>
               <span>在地公立衛生所</span>
-              <em class="stat-click-hint">查看統計清單 →</em>
+              <em class="stat-click-hint">統計清單 ↗</em>
             </button>
           </div>
-        </div>
-      </div>
 
-      <!-- 銀髮族安心就醫小幫手 -->
-      <div class="guide-section">
-        <div class="container">
-          <div class="guide-header">
-            <span class="section-tag">銀髮就醫指南</span>
-            <h2 class="guide-title">銀髮族安心就醫小幫手</h2>
-            <p class="guide-sub">看懂分級醫療、善用整合門診，讓每次回診更省時、省錢又安心。</p>
-          </div>
-
-          <div class="guide-grid">
-            <article class="guide-card">
-              <div class="guide-icon" aria-hidden="true">🏥</div>
-              <h3>看懂台灣分級醫療</h3>
-              <ul>
-                <li><strong>衛生所／地區醫院：</strong>離家最近、費用省、等待短，最適合慢性病領藥、疫苗接種、復健與常見不適初診。</li>
-                <li><strong>區域醫院：</strong>專科與檢查設備齊全，適合需要進階影像檢查或高齡整合門診。</li>
-                <li><strong>醫學中心：</strong>專精急重症、罕見疾病與大型手術，建議由下層院所轉診更省時省荷包。</li>
-              </ul>
-            </article>
-
-            <article class="guide-card">
-              <div class="guide-icon" aria-hidden="true">💊</div>
-              <h3>善用「高齡整合門診」</h3>
-              <p>許多長輩同時有三高、退化性關節炎與失眠，看三四科容易拿到重複藥品。選擇標有「高齡整合門診」的醫院，一次掛號就能整合用藥、評估跌倒風險與營養狀況，免去多科奔波。</p>
-            </article>
-
-            <article class="guide-card">
-              <div class="guide-icon" aria-hidden="true">📞</div>
-              <h3>常用銀髮與緊急專線</h3>
-              <div class="hotline-list">
-                <a href="tel:119" class="hotline-item urgent"><strong>119</strong> <span>緊急醫療救護（胸痛／中風徵兆）</span></a>
-                <a href="tel:1966" class="hotline-item"><strong>1966</strong> <span>衛福部長照服務專線</span></a>
-                <a href="tel:165" class="hotline-item"><strong>165</strong> <span>反詐騙諮詢專線</span></a>
-              </div>
-            </article>
-          </div>
-
-          <!-- 二-4：台灣健保分級醫療看診總費用（掛號費＋部分負擔）快查小卡 -->
-          <div class="copay-card" aria-label="台灣分級醫療掛號費與健保部分負擔總金額快查表">
-            <div class="copay-header">
-              <div>
-                <span class="section-tag">健保省錢指南</span>
-                <h3>💰 台灣分級醫療「看診總費用」快查表（掛號費 ＋ 健保部分負擔）</h3>
-                <p>看診總金額 ＝ <strong>院所掛號費 ＋ 健保門診基本部分負擔</strong>。小病先看衛生所或地區醫院，若需精密檢查再開立轉診單前往大醫院，每次最高可省 250 元！</p>
+          <!-- 安心就醫小幫手橫條按鈕（點擊跳至獨立專屬頁面，維持首頁清爽好讀） -->
+          <button type="button" id="homeOpenGuideBtn" class="home-guide-banner-btn" data-tab-trigger="guide">
+            <div class="guide-banner-left">
+              <span class="guide-banner-icon" aria-hidden="true">💡</span>
+              <div class="guide-banner-text">
+                <strong>安心就醫小幫手</strong>
+                <span>分級醫療指南・看診總費用快查表・高齡整合門診・119／1966 常用專線</span>
               </div>
             </div>
-
-            <div class="copay-table-wrap">
-              <table class="copay-table">
-                <thead>
-                  <tr>
-                    <th>醫療院所層級</th>
-                    <th>常見掛號費</th>
-                    <th>健保部分負擔<br /><small>（未轉診 ／ 經轉診）</small></th>
-                    <th>預估總金額<br /><small>（直接前往）</small></th>
-                    <th>預估總金額<br /><small>（持轉診單）</small></th>
-                    <th>最適合銀髮看診情境</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><span class="badge badge-level-hc">衛生所／基層診所</span></td>
-                    <td>0～150 元<br /><small class="fee-sub">（衛生所多為 0～50 元）</small></td>
-                    <td>50 元</td>
-                    <td><strong class="copay-price best">約 50～200 元</strong></td>
-                    <td>—</td>
-                    <td>慢性病領藥、公費疫苗、血壓追蹤、感冒初診</td>
-                  </tr>
-                  <tr>
-                    <td><span class="badge badge-level-district">地區醫院</span></td>
-                    <td>100～150 元</td>
-                    <td>80 元 ／ 50 元</td>
-                    <td><strong class="copay-price good">約 180～230 元</strong></td>
-                    <td><strong class="copay-price best">約 150～200 元</strong></td>
-                    <td>日常慢箋回診、復健物理治療、常見不適檢查</td>
-                  </tr>
-                  <tr>
-                    <td><span class="badge badge-level-regional">區域醫院</span></td>
-                    <td>150～200 元</td>
-                    <td>240 元 ／ 100 元</td>
-                    <td><strong class="copay-price mid">約 390～440 元</strong></td>
-                    <td><strong class="copay-price good">約 250～300 元</strong><br /><small class="fee-save">現省 140 元</small></td>
-                    <td>高齡整合門診、失智共照評估、進階影像檢驗</td>
-                  </tr>
-                  <tr>
-                    <td><span class="badge badge-level-center">醫學中心</span></td>
-                    <td>150～250 元<br /><small class="fee-sub">（公立約 100～150 元）</small></td>
-                    <td>420 元 ／ 170 元</td>
-                    <td><strong class="copay-price high">約 570～670 元</strong></td>
-                    <td><strong class="copay-price mid">約 320～420 元</strong><br /><small class="fee-save">現省 250 元</small></td>
-                    <td>急重症、複雜手術、重大疾病與專科會診</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="copay-note">
-              <strong>💡 銀髮族減免提醒：</strong>
-              持有<strong>重大傷病證明</strong>、<strong>榮民</strong>、<strong>低收入戶（福保）</strong>及<strong>百歲人瑞</strong>免收健保部分負擔；多數公立醫院及衛生所亦提供 <strong>65 歲／70 歲以上長輩掛號費減免</strong>。上表為常見參考區間（不含藥品與檢驗部分負擔），實際金額請以各院所現場公告為準。
-            </div>
-          </div>
+            <span class="guide-banner-cta">進入查看 →</span>
+          </button>
         </div>
       </div>
     </section>
@@ -679,6 +587,125 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== 分頁五（從首頁橫條按鈕進入）：銀髮族安心就醫小幫手獨立頁面 ==================== -->
+    <section id="panel-guide" class="tab-panel" role="region" aria-labelledby="guidePageTitle" hidden>
+      <div class="page-section guide-standalone-page">
+        <div class="container">
+          <div class="stats-top-nav">
+            <button type="button" class="btn btn-outline btn-sm" data-tab-trigger="home">⬅️ 返回首頁</button>
+            <div class="guide-top-shortcuts">
+              <button type="button" class="btn btn-ghost btn-sm" data-tab-trigger="triage">🩺 AI 症狀評估</button>
+              <button type="button" class="btn btn-primary btn-sm" data-tab-trigger="explorer">🗺️ 全台醫院地圖 →</button>
+            </div>
+          </div>
+
+          <div class="page-header-block">
+            <span class="section-tag">銀髮就醫指南</span>
+            <h1 id="guidePageTitle">銀髮族安心就醫小幫手</h1>
+            <p>看懂台灣分級醫療、看診總費用與常用緊急專線，讓每次就醫更省時、省錢又安心。</p>
+          </div>
+
+          <div class="guide-grid">
+            <article class="guide-card">
+              <div class="guide-icon" aria-hidden="true">🏥</div>
+              <h3>看懂台灣分級醫療</h3>
+              <ul>
+                <li><strong>衛生所／地區醫院：</strong>離家最近、費用省、等待短，最適合慢性病領藥、疫苗接種、復健與常見不適初診。</li>
+                <li><strong>區域醫院：</strong>專科與檢查設備齊全，適合需要進階影像檢查或高齡整合門診。</li>
+                <li><strong>醫學中心：</strong>專精急重症、罕見疾病與大型手術，建議由下層院所轉診更省時省荷包。</li>
+              </ul>
+            </article>
+
+            <article class="guide-card">
+              <div class="guide-icon" aria-hidden="true">💊</div>
+              <h3>善用「高齡整合門診」</h3>
+              <p>許多長輩同時有三高、退化性關節炎與失眠，看三四科容易拿到重複藥品。選擇標有「高齡整合門診」的醫院，一次掛號就能整合用藥、評估跌倒風險與營養狀況，免去多科奔波。</p>
+            </article>
+
+            <article class="guide-card">
+              <div class="guide-icon" aria-hidden="true">📞</div>
+              <h3>常用銀髮與緊急專線</h3>
+              <div class="hotline-list">
+                <a href="tel:119" class="hotline-item urgent"><strong>119</strong> <span>緊急醫療救護（胸痛／中風徵兆）</span></a>
+                <a href="tel:1966" class="hotline-item"><strong>1966</strong> <span>衛福部長照服務專線</span></a>
+                <a href="tel:165" class="hotline-item"><strong>165</strong> <span>反詐騙諮詢專線</span></a>
+              </div>
+            </article>
+          </div>
+
+          <!-- 台灣健保分級醫療看診總費用（掛號費＋部分負擔）快查小卡 -->
+          <div class="copay-card" aria-label="台灣分級醫療掛號費與健保部分負擔總金額快查表">
+            <div class="copay-header">
+              <div>
+                <span class="section-tag">健保省錢指南</span>
+                <h3>💰 台灣分級醫療「看診總費用」快查表（掛號費 ＋ 健保部分負擔）</h3>
+                <p>看診總金額 ＝ <strong>院所掛號費 ＋ 健保門診基本部分負擔</strong>。小病先看衛生所或地區醫院，若需精密檢查再開立轉診單前往大醫院，每次最高可省 250 元！</p>
+              </div>
+            </div>
+
+            <div class="copay-table-wrap">
+              <table class="copay-table">
+                <thead>
+                  <tr>
+                    <th>醫療院所層級</th>
+                    <th>常見掛號費</th>
+                    <th>健保部分負擔<br /><small>（未轉診 ／ 經轉診）</small></th>
+                    <th>預估總金額<br /><small>（直接前往）</small></th>
+                    <th>預估總金額<br /><small>（持轉診單）</small></th>
+                    <th>最適合銀髮看診情境</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="badge badge-level-hc">衛生所／基層診所</span></td>
+                    <td>0～150 元<br /><small class="fee-sub">（衛生所多為 0～50 元）</small></td>
+                    <td>50 元</td>
+                    <td><strong class="copay-price best">約 50～200 元</strong></td>
+                    <td>—</td>
+                    <td>慢性病領藥、公費疫苗、血壓追蹤、感冒初診</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge badge-level-district">地區醫院</span></td>
+                    <td>100～150 元</td>
+                    <td>80 元 ／ 50 元</td>
+                    <td><strong class="copay-price good">約 180～230 元</strong></td>
+                    <td><strong class="copay-price best">約 150～200 元</strong></td>
+                    <td>日常慢箋回診、復健物理治療、常見不適檢查</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge badge-level-regional">區域醫院</span></td>
+                    <td>150～200 元</td>
+                    <td>240 元 ／ 100 元</td>
+                    <td><strong class="copay-price mid">約 390～440 元</strong></td>
+                    <td><strong class="copay-price good">約 250～300 元</strong><br /><small class="fee-save">現省 140 元</small></td>
+                    <td>高齡整合門診、失智共照評估、進階影像檢驗</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge badge-level-center">醫學中心</span></td>
+                    <td>150～250 元<br /><small class="fee-sub">（公立約 100～150 元）</small></td>
+                    <td>420 元 ／ 170 元</td>
+                    <td><strong class="copay-price high">約 570～670 元</strong></td>
+                    <td><strong class="copay-price mid">約 320～420 元</strong><br /><small class="fee-save">現省 250 元</small></td>
+                    <td>急重症、複雜手術、重大疾病與專科會診</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="copay-note">
+              <strong>💡 銀髮族減免提醒：</strong>
+              持有<strong>重大傷病證明</strong>、<strong>榮民</strong>、<strong>低收入戶（福保）</strong>及<strong>百歲人瑞</strong>免收健保部分負擔；多數公立醫院及衛生所亦提供 <strong>65 歲／70 歲以上長輩掛號費減免</strong>。上表為常見參考區間（不含藥品與檢驗部分負擔），實際金額請以各院所現場公告為準。
+            </div>
+          </div>
+
+          <div class="guide-bottom-nav">
+            <button type="button" class="btn btn-outline" data-tab-trigger="home">⬅️ 返回首頁</button>
+            <button type="button" class="btn btn-primary" data-tab-trigger="explorer">🗺️ 前往全台醫院地圖查院所 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -854,6 +881,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=27"></script>
+  <script type="module" src="js/app.js?v=28"></script>
 </body>
 </html>
