@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=31';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=32';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=31';
+} from './triage-engine.js?v=32';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -2314,7 +2314,7 @@ function bindEvents() {
   }
 }
 
-/* ---------- 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完淡出顯示首頁 ---------- */
+/* ---------- 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完直接跳到首頁 ---------- */
 function runWelcomeSplashAnimation() {
   const splash = el.splashScreen;
   if (!splash) {
@@ -2332,18 +2332,16 @@ function runWelcomeSplashAnimation() {
     if (rafId) cancelAnimationFrame(rafId);
     timers.forEach((t) => clearTimeout(t));
     splash.classList.add('phase-exit');
+    splash.style.display = 'none';
     document.body.classList.remove('splash-active');
-    setTimeout(() => {
-      splash.style.display = 'none';
-    }, 620);
   };
 
   if (el.skipSplashBtn) {
     el.skipSplashBtn.addEventListener('click', finishSplash);
   }
 
-  // 下方進度條流暢從 0% 跑到 100%，完成後平滑淡出進入首頁
-  const loadDuration = 1350;
+  // 下方進度條從 0% 跑到 100%，完成後直接切換顯示首頁
+  const loadDuration = 1250;
   const startTime = performance.now();
 
   const tick = (now) => {
@@ -2359,8 +2357,8 @@ function runWelcomeSplashAnimation() {
     if (raw < 1) {
       rafId = requestAnimationFrame(tick);
     } else {
-      const fadeTimer = setTimeout(finishSplash, 180);
-      timers.push(fadeTimer);
+      const doneTimer = setTimeout(finishSplash, 60);
+      timers.push(doneTimer);
     }
   };
 

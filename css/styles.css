@@ -96,7 +96,7 @@ body.splash-active {
   overflow: hidden;
 }
 
-/* ==================== 開場歡迎畫面：就醫一路通 + 進度條 → 跑完淡出進入首頁 ==================== */
+/* ==================== 開場歡迎畫面：就醫一路通 + 進度條 → 跑完直接進入首頁 ==================== */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -105,13 +105,10 @@ body.splash-active {
   place-items: center;
   background: radial-gradient(circle at 50% 42%, #f4faff 0%, #dceeff 52%, #bddcf9 100%);
   overflow: hidden;
-  transition: opacity 0.6s ease, visibility 0.6s ease;
 }
 
 .splash-screen.phase-exit {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+  display: none;
 }
 
 .splash-skip-btn {
