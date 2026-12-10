@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=22';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=23';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=22';
+} from './triage-engine.js?v=23';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -601,7 +601,19 @@ function isMobileExplorerViewport() {
   return window.matchMedia('(max-width: 1080px)').matches;
 }
 
-function setMobileExplorerMode(mode, { scrollTop = false } = {}) {
+function scrollMobileToHospitalListFirstItem() {
+  if (!isMobileExplorerViewport()) return;
+  requestAnimationFrame(() => {
+    const target = el.resultsCountText || el.hospitalListContainer;
+    if (!target) return;
+    const stickyBar = document.querySelector('.primary-tabs-bar');
+    const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 10 : 76;
+    const targetY = Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset);
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+  });
+}
+
+function setMobileExplorerMode(mode, { scrollTop = false, scrollToListFirst = false } = {}) {
   state.mobileExplorerMode = mode === 'list' ? 'list' : 'map';
   if (el.explorerLayout) {
     el.explorerLayout.classList.toggle('mobile-mode-map', state.mobileExplorerMode === 'map');
@@ -617,7 +629,9 @@ function setMobileExplorerMode(mode, { scrollTop = false } = {}) {
     el.mobileModeListBtn.classList.toggle('is-active', active);
     el.mobileModeListBtn.setAttribute('aria-selected', active ? 'true' : 'false');
   }
-  if (scrollTop && isMobileExplorerViewport()) {
+  if (scrollToListFirst && isMobileExplorerViewport()) {
+    scrollMobileToHospitalListFirstItem();
+  } else if (scrollTop && isMobileExplorerViewport()) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
@@ -994,12 +1008,12 @@ function handleSelectCounty(county) {
 
 function handleSelectTown(town) {
   const isMobile = isMobileExplorerViewport();
-  // 手機版點選行政區一律直接選取並立刻跳轉到該區域的醫療院所清單表！
+  // 手機版點選行政區一律直接選取並精準定位到該區醫院清單第一欄！
   state.selectedTown = isMobile ? town : (state.selectedTown === town ? null : town);
   state.displayLimit = PAGE_SIZE;
   updateExplorerView();
   if (isMobile && state.selectedTown) {
-    setMobileExplorerMode('list', { scrollTop: true });
+    setMobileExplorerMode('list', { scrollToListFirst: true });
   } else {
     scrollResultsListToTop();
   }
@@ -1851,7 +1865,7 @@ function bindEvents() {
 
   if (el.mobileJumpListBtn) {
     el.mobileJumpListBtn.addEventListener('click', () => {
-      setMobileExplorerMode('list', { scrollTop: true });
+      setMobileExplorerMode('list', { scrollToListFirst: true });
     });
   }
 
@@ -1859,7 +1873,8 @@ function bindEvents() {
   [el.mobileModeMapBtn, el.mobileModeListBtn].forEach((btn) => {
     if (!btn) return;
     btn.addEventListener('click', () => {
-      setMobileExplorerMode(btn.dataset.mobileMode, { scrollTop: true });
+      const mode = btn.dataset.mobileMode;
+      setMobileExplorerMode(mode, mode === 'list' ? { scrollToListFirst: true } : { scrollTop: true });
     });
   });
 
@@ -1880,10 +1895,10 @@ function bindEvents() {
       const val = e.target.value;
       state.selectedTown = val || null;
       state.displayLimit = PAGE_SIZE;
-      if (val && isMobileExplorerViewport()) {
-        setMobileExplorerMode('list', { scrollTop: true });
-      }
       updateExplorerView();
+      if (val && isMobileExplorerViewport()) {
+        setMobileExplorerMode('list', { scrollToListFirst: true });
+      }
     });
   }
 
