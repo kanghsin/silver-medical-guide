@@ -1,5 +1,20 @@
 [
   {
+    "runAt": "2026-12-10T04:35:15.882Z",
+    "runAtTaipei": "2026/12/10 12:35:15",
+    "totalHospitals": 58,
+    "onlineCount": 58,
+    "levelCounts": {
+      "醫學中心": 21,
+      "區域醫院": 29,
+      "地區醫院": 8,
+      "衛生所": 0
+    },
+    "linkHealth": null,
+    "durationMs": 4353,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-09T14:24:06.385Z",
     "runAtTaipei": "2026/12/09 22:24:06",
     "totalHospitals": 805,
