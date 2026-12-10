@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=28';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=29';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=28';
+} from './triage-engine.js?v=29';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -1726,28 +1726,27 @@ function renderStatsPage() {
     </div>
   `;
 
-  // 五大分區統計長條圖
+  // 五大分區統計長條圖（依真實占比呈現條狀長度與百分比）
   const regionOrder = ['北區', '中區', '南區', '東區', '離島'];
   const regionCounts = {};
   regionOrder.forEach((r) => { regionCounts[r] = 0; });
   catList.forEach((h) => {
     regionCounts[h.region] = (regionCounts[h.region] || 0) + 1;
   });
-  const maxRegion = Math.max(...Object.values(regionCounts), 1);
 
   el.statsClearRegionBtn.hidden = state.statsRegion === '全部';
   el.statsRegionBars.innerHTML = '';
   regionOrder.forEach((reg) => {
     const cnt = regionCounts[reg] || 0;
-    const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
-    const widthPct = Math.round((cnt / maxRegion) * 100);
+    const pctNum = total > 0 ? (cnt / total) * 100 : 0;
+    const pct = pctNum.toFixed(1);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `bar-row-btn${state.statsRegion === reg ? ' is-active' : ''}`;
     btn.innerHTML = `
       <span class="bar-label">${reg}</span>
-      <span class="bar-track"><span class="bar-fill" style="width:${widthPct}%"></span></span>
-      <span class="bar-val">${cnt}間 (${pct}%)</span>
+      <span class="bar-track"><span class="bar-fill${cnt > 0 ? ' has-val' : ''}" style="width:${pctNum.toFixed(2)}%"></span></span>
+      <span class="bar-val">${cnt} 間 (${pct}%)</span>
     `;
     btn.addEventListener('click', () => {
       state.statsRegion = state.statsRegion === reg ? '全部' : reg;
@@ -1758,25 +1757,25 @@ function renderStatsPage() {
     el.statsRegionBars.appendChild(btn);
   });
 
-  // 各縣市排行長條圖（依家數由高到低）
+  // 各縣市排行長條圖（依家數由高到低，依真實占比呈現條狀長度與百分比）
   const countyCounts = {};
   catList.forEach((h) => {
     countyCounts[h.county] = (countyCounts[h.county] || 0) + 1;
   });
   const sortedCounties = Object.entries(countyCounts).sort((a, b) => b[1] - a[1]);
-  const maxCounty = sortedCounties.length > 0 ? sortedCounties[0][1] : 1;
 
   el.statsClearCountyBtn.hidden = state.statsCounty === '全部';
   el.statsCountyBars.innerHTML = '';
   sortedCounties.forEach(([county, cnt]) => {
-    const widthPct = Math.round((cnt / maxCounty) * 100);
+    const pctNum = total > 0 ? (cnt / total) * 100 : 0;
+    const pct = pctNum.toFixed(1);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `bar-row-btn${state.statsCounty === county ? ' is-active' : ''}`;
     btn.innerHTML = `
       <span class="bar-label">${county}</span>
-      <span class="bar-track"><span class="bar-fill" style="width:${widthPct}%"></span></span>
-      <span class="bar-val">${cnt} 間</span>
+      <span class="bar-track"><span class="bar-fill${cnt > 0 ? ' has-val' : ''}" style="width:${pctNum.toFixed(2)}%"></span></span>
+      <span class="bar-val">${cnt} 間 (${pct}%)</span>
     `;
     btn.addEventListener('click', () => {
       state.statsCounty = state.statsCounty === county ? '全部' : county;
@@ -2269,7 +2268,9 @@ function bindEvents() {
   }
 
   el.openCrawlerModalBtn.addEventListener('click', openCrawlerModal);
-  el.footerCrawlerBtn.addEventListener('click', openCrawlerModal);
+  if (el.footerCrawlerBtn) {
+    el.footerCrawlerBtn.addEventListener('click', openCrawlerModal);
+  }
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));

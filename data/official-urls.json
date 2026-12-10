@@ -45,7 +45,7 @@
     "佛教慈濟醫療財團法人花蓮慈濟醫院": { "websiteUrl": "https://hlm.tzuchi.com.tw/", "registrationUrl": "https://hlapp.tzuchi.com.tw/tchw/opdreg/SecList_HL.aspx" },
     "佛教慈濟醫療財團法人台中慈濟醫院": { "websiteUrl": "https://taichung.tzuchi.com.tw/", "registrationUrl": "https://reg-prod.tzuchi-healthcare.org.tw/tchw/HIS5OpdReg/SecList_TC" },
     "佛教慈濟醫療財團法人大林慈濟醫院": { "websiteUrl": "https://www.tzuchi.com.tw/", "registrationUrl": "https://reg-prod.tzuchi-healthcare.org.tw/tchw/HIS5OpdReg/SecList_DL" },
-    "佛教慈濟醫療財團法人玉里慈濟醫院": { "websiteUrl": "https://www.tzuchi.com.tw/", "registrationUrl": "https://reg-prod.tzuchi-healthcare.org.tw/tchw/HIS5OpdReg/SecList_YL" },
+    "佛教慈濟醫療財團法人玉里慈濟醫院": { "websiteUrl": "https://yuli.tzuchi.com.tw/", "registrationUrl": "https://yuli.tzuchi.com.tw/" },
     "佛教慈濟醫療財團法人斗六慈濟醫院": { "websiteUrl": "https://www.tzuchi.com.tw/", "registrationUrl": "https://reg-prod.tzuchi-healthcare.org.tw/tchw/HIS5OpdReg/SecList_TL" },
     "佛教慈濟醫療財團法人關山慈濟醫院": { "websiteUrl": "https://www.tzuchi.com.tw/", "registrationUrl": "https://reg-prod.tzuchi-healthcare.org.tw/tchw/HIS5OpdReg/SecList_GS" },
 
@@ -185,7 +185,7 @@
     { "match": "彰化基督教", "websiteUrl": "https://www.cch.org.tw/", "registrationUrl": "https://www.cch.org.tw/" },
     { "match": "基督教醫院", "matchCounty": "彰化縣", "websiteUrl": "https://www.cch.org.tw/", "registrationUrl": "https://www.cch.org.tw/" },
     { "match": "高雄市立聯合醫院", "websiteUrl": "https://www.kmuh.gov.tw/", "registrationUrl": "https://www.kmuh.gov.tw/" },
-    { "match": "秀傳", "websiteUrl": "https://www.show.org.tw/", "registrationUrl": "https://www.show.org.tw/" },
+    { "match": "秀傳", "websiteUrl": "https://www.scmh.org.tw/", "registrationUrl": "https://www.scmh.org.tw/" },
     { "match": "義大", "websiteUrl": "https://www.edah.org.tw/", "registrationUrl": "https://webreg.edah.org.tw/Register/RegiList" },
     { "match": "奇美", "websiteUrl": "https://www.chimei.org.tw/", "registrationUrl": "https://www.chimei.org.tw/opdschedule/index.aspx?ihosp=14&lang=CH" },
     { "match": "光田", "websiteUrl": "https://www.ktgh.com.tw/", "registrationUrl": "https://www.ktgh.com.tw/Register/" }
@@ -205,7 +205,7 @@
     "嘉義市": "https://health.chiayi.gov.tw/",
     "嘉義縣": "https://cyshb.cyhg.gov.tw/",
     "臺南市": "https://health.tainan.gov.tw/",
-    "高雄市": "https://orgws.kcg.gov.tw/",
+    "高雄市": "https://khd.kcg.gov.tw/",
     "屏東縣": "https://www.ptshb.gov.tw/",
     "宜蘭縣": "https://www.ilshb.gov.tw/",
     "花蓮縣": "https://www.hlshb.gov.tw/",

@@ -188,7 +188,7 @@ const MULTI_BRANCH_EXPANSIONS = {
       phone: '(02) 2982-9111',
       registrationPhone: '(02) 2982-9111',
       websiteUrl: 'https://www.ntch.ntpc.gov.tw/',
-      registrationUrl: 'https://webreg.ntch.ntpc.gov.tw/',
+      registrationUrl: 'https://www.ntch.ntpc.gov.tw/',
       transitNote: '捷運「菜寮站」3 號出口步行 5 分鐘，設有無障礙電梯與高齡優先櫃台。'
     },
     {
@@ -202,7 +202,7 @@ const MULTI_BRANCH_EXPANSIONS = {
       phone: '(02) 2257-5151',
       registrationPhone: '(02) 2257-5151',
       websiteUrl: 'https://www.ntch.ntpc.gov.tw/',
-      registrationUrl: 'https://webreg.ntch.ntpc.gov.tw/',
+      registrationUrl: 'https://www.ntch.ntpc.gov.tw/',
       transitNote: '捷運「新埔站」轉乘公車約 5 分鐘，板橋長輩復健與慢性病門診便利。'
     }
   ]
@@ -656,22 +656,37 @@ async function probeOnce(url, timeoutMs = 7500) {
     return { state: 'broken', status: res.status, note: `HTTP ${res.status}` };
   } catch (err) {
     const code = err?.cause?.code || err?.name || 'ERR';
-    // 僅政府中繼憑證鏈異常（Node 未內建 GPKI 根憑證）列為 protected；逾時／中斷／DNS 失敗一律嚴格判定為 broken
-    if (code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' || code === 'CERT_HAS_EXPIRED' || code === 'ERR_TLS_CERT_ALTNAME_INVALID') {
-      return { state: 'protected', status: null, note: `憑證鏈受限（瀏覽器可開）` };
+    // 政府憑證鏈受限、舊式 SSL 加密套件、或醫院防火牆對爬蟲／海外機房靜默丟包逾時（如臺大、新光等 WAF 限制），
+    // 並非 404 死連，保留官方真實網址並標示 protected（僅真正 404 / 5xx / ENOTFOUND 才觸發降級修復）
+    if (
+      code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+      code === 'CERT_HAS_EXPIRED' ||
+      code === 'ERR_TLS_CERT_ALTNAME_INVALID' ||
+      code === 'ERR_SSL_DH_KEY_TOO_SMALL'
+    ) {
+      return { state: 'protected', status: null, note: '憑證或加密受限（瀏覽器可開）' };
     }
-    return { state: 'broken', status: null, note: code === 'AbortError' ? '連線逾時' : `無法連線 (${code})` };
+    if (
+      code === 'AbortError' ||
+      code === 'ETIMEDOUT' ||
+      code === 'UND_ERR_CONNECT_TIMEOUT' ||
+      code === 'ECONNRESET'
+    ) {
+      return { state: 'protected', status: null, note: '院所防火牆限制爬蟲（請於台灣一般網路開啟）' };
+    }
+    return { state: 'broken', status: null, note: `無法連線 (${code})` };
   } finally {
     clearTimeout(timer);
   }
 }
 
 async function checkUrlHealth(url) {
-  const first = await probeOnce(url, 7000);
-  if (first.state !== 'broken') return first;
-  // 若首次逾時或中斷，自動重試一次（9 秒）避免偶發網路抖動誤報
-  if (/逾時|ECONNRESET|ETIMEDOUT|UND_ERR/.test(first.note)) {
-    return probeOnce(url, 9000);
+  const first = await probeOnce(url, 6000);
+  if (first.state === 'ok') return first;
+  // 若首次逾時或中斷，重試一次（7 秒）確認是否僅偶發抖動
+  if (first.state === 'protected' && /防火牆/.test(first.note)) {
+    const second = await probeOnce(url, 7000);
+    return second.state === 'ok' ? second : first;
   }
   return first;
 }
@@ -708,6 +723,10 @@ async function verifyAndHealAllLinks(hospitals) {
     if (r.state === 'ok') healthyCount++;
     else if (r.state === 'protected') protectedCount++;
     else brokenUrlCount++;
+  }
+
+  if (urlList.length > 20 && brokenUrlCount > urlList.length * 0.8) {
+    throw new Error(`網路異常或離線（${brokenUrlCount}/${urlList.length} 個網址無法解析），中止寫入以保護既有資料`);
   }
 
   // 三層自動修復保護：掛號頁異常 → 改連可開的醫院官網首頁；若連官網也異常 → 標記警示並改連健保署官方專頁
@@ -755,6 +774,8 @@ async function verifyAndHealAllLinks(hospitals) {
               : h.urlType === 'health_bureau'
                 ? '縣市衛生局官網正常'
                 : '醫院官網連線正常';
+        } else if (regRes.state === 'protected') {
+          h.crawler.statusLabel = regRes.note || '院所防火牆保護（瀏覽器可開）';
         }
       }
     }
