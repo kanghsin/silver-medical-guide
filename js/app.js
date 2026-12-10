@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=32';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=33';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=32';
+} from './triage-engine.js?v=33';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -1512,7 +1512,7 @@ function openCrawlerModal() {
       const tr = document.createElement('tr');
       const triggerMap = {
         schedule: '排程（每 6 小時）',
-        workflow_dispatch: '手動觸發',
+        workflow_dispatch: '雲端定時排程',
         'local-nhia-sync': '健保署同步',
         local: '初始化同步'
       };
@@ -1563,7 +1563,7 @@ function openStatusInfoModal(kind = 'nhia') {
     el.statusInfoBody.innerHTML = `
       <div class="status-info-banner is-ok">
         <strong>🛡️ 最近巡檢：${deadLinks} 個 404 死連・零 Google 搜尋連結</strong><br />
-        最新同步時間：<strong>${updatedText}</strong>（每日台北時間 02:05、08:05、14:05、20:05 自動巡檢）
+        最新同步時間：<strong>${updatedText}</strong>（透過雲端排程每 6 小時：每日 00:00、06:00、12:00、18:00 自動巡檢）
       </div>
       <div class="status-info-grid">
         <div class="status-info-card">

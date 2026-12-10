@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=32" />
+  <link rel="stylesheet" href="css/styles.css?v=33" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完淡出進入首頁 ==================== -->
@@ -801,7 +801,7 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
-          <span class="badge badge-level-regional">GitHub Actions 自動排程</span>
+          <span class="badge badge-level-regional">雲端排程 × GitHub Actions</span>
           <h2 id="crawlerModalTitle" class="modal-title">每 6 小時爬蟲更新狀態與紀錄</h2>
         </div>
         <button type="button" class="modal-close-btn" data-close-modal="crawlerModal" aria-label="關閉視窗">✕</button>
@@ -812,9 +812,9 @@
         <div class="crawler-explain">
           <h4>⚙️ 自動同步機制說明</h4>
           <p>
-            本專案透過 <code>.github/workflows/update-hospitals.yml</code> 固定排程，
-            於<strong>每日台北時間 02:00、08:00、14:00、20:00</strong>（錯峰於 :05 分觸發以避開雲端整點尖峰）自動啟動 <code>scripts/scrape_hospitals.mjs</code>，
-            向衛福部健保署開放資料 API 即時同步全台所有營業中醫學中心、區域醫院、地區醫院與公立衛生所名冊，並<strong>自動巡檢各醫院官方網站與網路掛號連結是否可正常開啟</strong>（若偵測到 404 或網址失效會自動降級導回醫院官網首頁或健保署官方專頁），更新至 <code>data/hospitals.json</code>。
+            本專案透過 <strong>cron-job.org 雲端定時排程</strong>，
+            於<strong>每日台北時間 00:00、06:00、12:00、18:00</strong>（每 6 小時）準點呼叫 GitHub Actions 啟動 <code>scripts/scrape_hospitals.mjs</code>，
+            同步衛福部健保署全台營業中醫學中心、區域醫院、地區醫院與公立衛生所名冊，並<strong>自動巡檢各醫院官方網站與網路掛號連結是否可正常開啟</strong>（若偵測到 404 或網址失效會自動降級導回醫院官網首頁或健保署官方專頁），更新至 <code>data/hospitals.json</code>。
           </p>
         </div>
 
@@ -880,6 +880,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=32"></script>
+  <script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>

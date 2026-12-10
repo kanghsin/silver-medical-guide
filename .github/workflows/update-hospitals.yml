@@ -1,10 +1,7 @@
-name: Update Taiwan Hospitals Data (Daily 02/08/14/20 TST)
+name: Update Taiwan Hospitals Data (Every 6h via Cloud Cron)
 
 on:
-  schedule:
-    # 固定每日台北時間 02:17、08:17、14:17、20:17 自動執行（UTC 18:17、00:17、06:17、12:17）
-    # 避開全球最多專案使用的 :00 / :05 / :15 / :30 尖峰分鐘，大幅降低 GitHub Actions 免費排程漏跑機率
-    - cron: '17 18,0,6,12 * * *'
+  # 由 cron-job.org 雲端排程每 6 小時（台北時間 00:00 / 06:00 / 12:00 / 18:00）準點透過 workflow_dispatch API 觸發
   workflow_dispatch:
 
 permissions:

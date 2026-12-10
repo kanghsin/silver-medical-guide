@@ -1169,7 +1169,7 @@ function getNextFixedTaipeiSlot(nowDate) {
   const day = taipeiDate.getUTCDate();
   const hour = taipeiDate.getUTCHours();
 
-  const slots = [2, 8, 14, 20];
+  const slots = [0, 6, 12, 18];
   let nextHour = slots.find((h) => h > hour);
   let nextDayOffset = 0;
   if (nextHour === undefined) {
@@ -1201,7 +1201,7 @@ function getNextFixedTaipeiSlot(nowDate) {
       nextScheduledUpdate: nextUpdate.toISOString(),
       nextScheduledUpdateTaipei: formatTaipeiTime(nextUpdate),
       updateIntervalHours: 6,
-      cronSchedule: '5 0,6,12,18 * * * (台北時間每日 02:00 / 08:00 / 14:00 / 20:00)',
+      cronSchedule: 'cron-job.org 每 6 小時雲端排程（台北時間每日 00:00 / 06:00 / 12:00 / 18:00）',
       sourceMode,
       datasets: datasetSummary,
       totalHospitals: allHospitals.length,
