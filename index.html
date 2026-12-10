@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=26" />
+  <link rel="stylesheet" href="css/styles.css?v=27" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -47,10 +47,20 @@
       </a>
 
       <div class="header-right-tools">
-        <button type="button" id="openCrawlerModalBtn" class="crawler-status-pill" title="查看每 6 小時自動爬蟲更新紀錄">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <span>每 6 小時同步</span>
-        </button>
+        <div class="header-status-pills" role="group" aria-label="資料來源與自動巡檢資訊">
+          <button type="button" id="openNhiaInfoBtn" class="header-mini-pill" title="點擊查看衛福部健保署即時名冊詳情">
+            <span aria-hidden="true">📋</span>
+            <span>健保署即時名冊</span>
+          </button>
+          <button type="button" id="openHealthInfoBtn" class="header-mini-pill header-mini-pill-ok" title="點擊查看最近連結巡檢報告">
+            <span aria-hidden="true">🛡️</span>
+            <span>最近巡檢</span>
+          </button>
+          <button type="button" id="openCrawlerModalBtn" class="header-mini-pill crawler-status-pill" title="查看每 6 小時自動爬蟲更新紀錄">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>每6小時同步</span>
+          </button>
+        </div>
 
         <div class="a11y-toolbar" role="group" aria-label="高齡友善字體與對比調整">
           <span class="a11y-label">字體</span>
@@ -87,11 +97,6 @@
     <section id="panel-home" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-home">
       <div class="home-hero">
         <div class="container">
-          <div class="live-meta-pill">
-            <span class="pulse-dot" aria-hidden="true"></span>
-            <span id="liveMetaText">正在載入衛福部健保署全台醫院與衛生所最新資料…</span>
-          </div>
-
           <h1 class="home-title">就醫一路通<br /><span class="title-accent">陪長輩找對科別、看對醫院的安心導航</span></h1>
           <p class="home-intro-text">
             專為銀髮長輩與照護家屬打造的醫療查詢平台。不知道身體不適要掛哪一科？先用 <strong>AI 症狀評估</strong> 幫您初步分診；想找住家附近的公立／私立醫院或在地衛生所？打開 <strong>全台醫院地圖</strong>，完整收錄衛福部健保署全台營業中醫院與公立衛生所，涵蓋 22 縣市與各鄉鎮市區，並每 6 小時自動同步最新開放資料。
@@ -152,16 +157,6 @@
               <span>在地公立衛生所</span>
               <em class="stat-click-hint">查看統計清單 →</em>
             </button>
-          </div>
-
-          <!-- 三-2：每 6 小時自動巡檢品質視覺化狀態列 -->
-          <div class="home-health-strip" id="homeHealthStrip">
-            <div class="health-strip-items">
-              <span class="health-badge health-ok">🛡️ 最近巡檢：0 個 404 死連</span>
-              <span class="health-metric" id="homeLinkHealthText">正在讀取最新自動巡檢數據…</span>
-              <span class="health-metric" id="homeLastSyncText">每 6 小時自動同步衛福部健保署</span>
-            </div>
-            <button type="button" id="homeOpenCrawlerBtn" class="btn btn-outline btn-sm">查看巡檢紀錄 →</button>
           </div>
         </div>
       </div>
@@ -755,6 +750,26 @@
     </div>
   </div>
 
+  <!-- 健保署即時名冊／最近巡檢 資訊彈窗 -->
+  <div id="statusInfoModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="statusInfoTitle">
+    <div class="modal-dialog modal-compact">
+      <div class="modal-header">
+        <div>
+          <span id="statusInfoBadge" class="badge badge-level-regional">即時資訊</span>
+          <h2 id="statusInfoTitle" class="modal-title">資料與巡檢詳情</h2>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="statusInfoModal" aria-label="關閉視窗">✕</button>
+      </div>
+
+      <div class="modal-body" id="statusInfoBody"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="statusInfoOpenCrawlerBtn" class="btn btn-outline btn-sm">查看每 6 小時同步紀錄 →</button>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="statusInfoModal">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 每 6 小時自動爬蟲狀態 Modal -->
   <div id="crawlerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="crawlerModalTitle">
     <div class="modal-dialog">
@@ -839,6 +854,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=26"></script>
+  <script type="module" src="js/app.js?v=27"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=26';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=27';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=26';
+} from './triage-engine.js?v=27';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -170,6 +170,14 @@ const el = {
   modalMapLink: document.getElementById('modalMapLink'),
   modalWebsiteLink: document.getElementById('modalWebsiteLink'),
   modalRegLink: document.getElementById('modalRegLink'),
+
+  openNhiaInfoBtn: document.getElementById('openNhiaInfoBtn'),
+  openHealthInfoBtn: document.getElementById('openHealthInfoBtn'),
+  statusInfoModal: document.getElementById('statusInfoModal'),
+  statusInfoBadge: document.getElementById('statusInfoBadge'),
+  statusInfoTitle: document.getElementById('statusInfoTitle'),
+  statusInfoBody: document.getElementById('statusInfoBody'),
+  statusInfoOpenCrawlerBtn: document.getElementById('statusInfoOpenCrawlerBtn'),
 
   crawlerModal: document.getElementById('crawlerModal'),
   crawlerStatsGrid: document.getElementById('crawlerStatsGrid'),
@@ -380,7 +388,7 @@ async function loadData() {
     }
   } catch (err) {
     console.error('載入資料失敗：', err);
-    el.liveMetaText.textContent = '醫院或地圖資料載入失敗，請重新整理頁面。';
+    if (el.liveMetaText) el.liveMetaText.textContent = '醫院或地圖資料載入失敗，請重新整理頁面。';
     el.resultsCountText.textContent = '無法讀取資料（請透過本地伺服器或 GitHub Pages 開啟）';
   }
 }
@@ -393,8 +401,12 @@ function renderMetaBadges() {
   const lc = m.levelCounts || {};
   const updatedText = m.lastUpdatedTaipei || '已同步';
 
-  el.liveMetaText.textContent = `衛福部健保署即時名冊・涵蓋全台 ${counties} 縣市 ${towns} 行政區・共 ${total} 間醫療院所・每 6 小時自動更新（最新：${updatedText}）`;
-  el.lastUpdatedBadge.textContent = updatedText;
+  if (el.liveMetaText) {
+    el.liveMetaText.textContent = `衛福部健保署即時名冊・涵蓋全台 ${counties} 縣市 ${towns} 行政區・共 ${total} 間醫療院所・每 6 小時自動更新（最新：${updatedText}）`;
+  }
+  if (el.lastUpdatedBadge) {
+    el.lastUpdatedBadge.textContent = updatedText;
+  }
 
   el.statTotalHosp.textContent = `${total} 間`;
   el.statCenterCount.textContent = `${lc['醫學中心'] ?? state.hospitals.filter((h) => h.level === '醫學中心').length} 間`;
@@ -1526,6 +1538,91 @@ function openCrawlerModal() {
   document.body.style.overflow = 'hidden';
 }
 
+function openStatusInfoModal(kind = 'nhia') {
+  if (!el.statusInfoModal || !el.statusInfoBody) return;
+  const m = state.meta || {};
+  const total = m.totalHospitals || state.hospitals.length;
+  const counties = m.countiesCovered || 22;
+  const towns = m.townsCovered || 364;
+  const lc = m.levelCounts || {};
+  const centers = lc['醫學中心'] ?? state.hospitals.filter((h) => h.level === '醫學中心').length;
+  const regionals = lc['區域醫院'] ?? state.hospitals.filter((h) => h.level === '區域醫院').length;
+  const districts = lc['地區醫院'] ?? state.hospitals.filter((h) => h.level === '地區醫院').length;
+  const healthCenters = lc['衛生所'] ?? state.hospitals.filter((h) => h.level === '衛生所').length;
+  const updatedText = m.lastUpdatedTaipei || '已同步';
+  const lh = m.linkHealth;
+
+  if (kind === 'health') {
+    const checked = lh?.totalUniqueChecked ?? '—';
+    const available = lh ? lh.healthyCount + lh.protectedCount : '—';
+    const autoHealed = lh?.autoHealedCount ?? 0;
+    const deadLinks = lh?.brokenCount ?? 0;
+
+    el.statusInfoBadge.textContent = '官方掛號連結品質巡檢';
+    el.statusInfoTitle.textContent = '🛡️ 最近自動巡檢報告';
+    el.statusInfoBody.innerHTML = `
+      <div class="status-info-banner is-ok">
+        <strong>🛡️ 最近巡檢：${deadLinks} 個 404 死連・零 Google 搜尋連結</strong><br />
+        最新同步時間：<strong>${updatedText}</strong>（每日台北時間 02:05、08:05、14:05、20:05 自動巡檢）
+      </div>
+      <div class="status-info-grid">
+        <div class="status-info-card">
+          <strong>${checked} 個</strong>
+          <span>實測官方網址總數</span>
+        </div>
+        <div class="status-info-card">
+          <strong>${available} 個</strong>
+          <span>連線可用官網與掛號頁</span>
+        </div>
+        <div class="status-info-card">
+          <strong>${autoHealed} 間</strong>
+          <span>異常網址自動防護降級</span>
+        </div>
+        <div class="status-info-card">
+          <strong>${deadLinks} 個</strong>
+          <span>404 死連數</span>
+        </div>
+      </div>
+      <p class="status-info-note">
+        系統每次排程均會逐一檢測全台醫療院所的官方網路掛號連結；若院所網站臨時維護、改版或逾時，將自動啟動三層防護（網路掛號頁 → 醫院官網首頁 → 健保署官方院所專頁），確保長輩與家屬點開不會遇到 404 錯誤頁面。
+      </p>
+    `;
+  } else {
+    el.statusInfoBadge.textContent = '衛福部健保署開放資料';
+    el.statusInfoTitle.textContent = '📋 健保署即時名冊資訊';
+    el.statusInfoBody.innerHTML = `
+      <div class="status-info-banner">
+        完整同步<strong>衛福部健保署特約醫事機構開放資料</strong>，涵蓋全台灣 <strong>${counties} 縣市 ${towns} 行政區</strong>、共 <strong>${total} 間</strong>營業中醫院與在地公立衛生所。<br />
+        最新更新時間：<strong>${updatedText}</strong>
+      </div>
+      <div class="status-info-grid">
+        <div class="status-info-card">
+          <strong>${centers} 間</strong>
+          <span>醫學中心（100% 直連官方掛號）</span>
+        </div>
+        <div class="status-info-card">
+          <strong>${regionals} 間</strong>
+          <span>區域醫院（含聯合醫院各院區）</span>
+        </div>
+        <div class="status-info-card">
+          <strong>${districts} 間</strong>
+          <span>地區醫院</span>
+        </div>
+        <div class="status-info-card">
+          <strong>${healthCenters} 間</strong>
+          <span>在地公立衛生所</span>
+        </div>
+      </div>
+      <p class="status-info-note">
+        資料來源：衛福部健保署開放資料集（醫學中心 <code>D21001-003</code>、區域醫院 <code>D21002-005</code>、地區醫院 <code>D21003-003</code>、公立衛生所 <code>D2100G-001</code>），並每日定時 4 次自動同步更新。
+      </p>
+    `;
+  }
+
+  el.statusInfoModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
 function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (modal) modal.hidden = true;
@@ -2158,6 +2255,19 @@ function bindEvents() {
     });
   }
 
+  if (el.openNhiaInfoBtn) {
+    el.openNhiaInfoBtn.addEventListener('click', () => openStatusInfoModal('nhia'));
+  }
+  if (el.openHealthInfoBtn) {
+    el.openHealthInfoBtn.addEventListener('click', () => openStatusInfoModal('health'));
+  }
+  if (el.statusInfoOpenCrawlerBtn) {
+    el.statusInfoOpenCrawlerBtn.addEventListener('click', () => {
+      closeModal('statusInfoModal');
+      openCrawlerModal();
+    });
+  }
+
   el.openCrawlerModalBtn.addEventListener('click', openCrawlerModal);
   el.footerCrawlerBtn.addEventListener('click', openCrawlerModal);
 
@@ -2165,7 +2275,8 @@ function bindEvents() {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
 
-  [el.hospitalModal, el.crawlerModal].forEach((backdrop) => {
+  [el.hospitalModal, el.crawlerModal, el.statusInfoModal].forEach((backdrop) => {
+    if (!backdrop) return;
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) closeModal(backdrop.id);
     });
@@ -2175,6 +2286,7 @@ function bindEvents() {
     if (e.key === 'Escape') {
       closeModal('hospitalModal');
       closeModal('crawlerModal');
+      closeModal('statusInfoModal');
     }
   });
 
