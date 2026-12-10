@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=29" />
+  <link rel="stylesheet" href="css/styles.css?v=30" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -262,18 +262,22 @@
               </div>
 
               <div class="result-cta-bar">
-                <button type="button" id="applyDeptToMapBtn" class="btn btn-primary btn-lg">
-                  🗺️ 篩選全台有開「<span id="ctaDeptName">高齡醫學科</span>」的醫院 →
+                <button type="button" id="applyDeptToMapBtn" class="btn btn-primary btn-lg result-cta-main">
+                  <span aria-hidden="true">🗺️</span>
+                  <span class="cta-btn-text">查詢全台「<span id="ctaDeptName">高齡醫學科</span>」醫院 →</span>
                 </button>
-                <button type="button" id="applyDeptNearMeBtn" class="btn btn-outline btn-lg">
-                  📍 定位推薦離我最近的「<span id="ctaNearDeptName">高齡醫學科</span>」醫院
+                <button type="button" id="applyDeptNearMeBtn" class="btn btn-outline btn-lg result-cta-main">
+                  <span aria-hidden="true">📍</span>
+                  <span class="cta-btn-text">定位最近「<span id="ctaNearDeptName">高齡醫學科</span>」醫院</span>
                 </button>
-                <button type="button" id="shareTriageLineBtn" class="btn btn-line btn-lg">
-                  💬 LINE 傳給家人
-                </button>
-                <button type="button" id="copyTriageBtn" class="btn btn-ghost">
-                  📋 複製評估給家人
-                </button>
+                <div class="result-cta-share-row">
+                  <button type="button" id="shareTriageLineBtn" class="btn btn-line">
+                    💬 LINE 傳給家人
+                  </button>
+                  <button type="button" id="copyTriageBtn" class="btn btn-ghost">
+                    📋 複製建議
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -877,6 +881,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=29"></script>
+  <script type="module" src="js/app.js?v=30"></script>
 </body>
 </html>
