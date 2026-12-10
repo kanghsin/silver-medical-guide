@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=24';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=25';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=24';
+} from './triage-engine.js?v=25';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -144,6 +144,7 @@ const el = {
   seniorFeatureFilters: document.getElementById('seniorFeatureFilters'),
 
   resultsCountText: document.getElementById('resultsCountText'),
+  backToMapFromListBtn: document.getElementById('backToMapFromListBtn'),
   resetAllFiltersBtn: document.getElementById('resetAllFiltersBtn'),
   hospitalListContainer: document.getElementById('hospitalListContainer'),
   paginationBar: document.getElementById('paginationBar'),
@@ -892,9 +893,10 @@ function updateGeoBannerUI(mode = 'idle', detailText = '') {
   el.geoRecommendBar.classList.remove('is-active', 'is-error');
 
   if (mode === 'loading') {
+    el.geoRecommendBar.hidden = false;
     el.geoStatusText.innerHTML = '<strong>📡 正在取得您的目前定位…</strong><span>若瀏覽器跳出定位權限視窗，請點選「允許」以推薦離您最近的醫院。</span>';
     el.locateNearestBtn.disabled = true;
-    el.locateNearestBtn.textContent = '定位中…';
+    el.locateNearestBtn.textContent = '📡 定位中…';
     return;
   }
 
@@ -902,6 +904,7 @@ function updateGeoBannerUI(mode = 'idle', detailText = '') {
 
   if (mode === 'active' && state.userLocation) {
     const loc = state.userLocation;
+    el.geoRecommendBar.hidden = false;
     el.geoRecommendBar.classList.add('is-active');
     const neighborText = loc.neighborNames?.length
       ? `（含相鄰：${loc.neighborNames.slice(0, 6).join('、')}${loc.neighborNames.length > 6 ? '等' : ''}）`
@@ -926,17 +929,19 @@ function updateGeoBannerUI(mode = 'idle', detailText = '') {
   }
 
   if (mode === 'error') {
+    el.geoRecommendBar.hidden = false;
     el.geoRecommendBar.classList.add('is-error');
-    el.geoStatusText.innerHTML = `<strong>⚠️ 無法取得目前定位</strong><span>${detailText || '請確認已允許瀏覽器定位權限，或直接點選左側台灣地圖選擇縣市與行政區。'}</span>`;
-    el.locateNearestBtn.textContent = '📍 再試一次定位';
+    el.geoStatusText.innerHTML = `<strong>⚠️ 無法取得目前定位</strong><span>${detailText || '請確認已允許瀏覽器定位權限，或直接點選地圖選擇縣市與行政區。'}</span>`;
+    el.locateNearestBtn.textContent = '📍 定位最近';
     el.clearGeoBtn.hidden = true;
     if (el.geoScopePills) el.geoScopePills.hidden = true;
     return;
   }
 
-  // idle
-  el.geoStatusText.innerHTML = '<strong>想找離自己最近的醫院？</strong><span>點擊右側按鈕取得目前定位，只顯示您所在區與周圍相鄰區域的醫院並由近到遠推薦。</span>';
-  el.locateNearestBtn.textContent = '📍 定位推薦最近醫院';
+  // idle：隱藏橫幅不佔版面，按鈕維持精簡顯示於工具列
+  el.geoRecommendBar.hidden = true;
+  el.geoStatusText.innerHTML = '';
+  el.locateNearestBtn.textContent = '📍 定位最近';
   el.clearGeoBtn.hidden = true;
   if (el.geoScopePills) el.geoScopePills.hidden = true;
 }
@@ -1236,9 +1241,12 @@ function updateExplorerView() {
     state.level !== '全部' ||
     state.department !== '全部' ||
     state.seniorFeatures.size > 0 ||
-    Boolean(state.keyword);
+    Boolean(state.keyword) ||
+    Boolean(state.sortByDistance);
 
-  el.resetAllFiltersBtn.hidden = !hasActiveFilter;
+  if (el.resetAllFiltersBtn) {
+    el.resetAllFiltersBtn.disabled = !hasActiveFilter;
+  }
 
   const areaLabel = state.selectedCounty
     ? (state.selectedTown ? `${state.selectedCounty} ${state.selectedTown}` : state.selectedCounty)
@@ -1905,6 +1913,12 @@ function bindEvents() {
     });
   }
 
+  if (el.backToMapFromListBtn) {
+    el.backToMapFromListBtn.addEventListener('click', () => {
+      setMobileExplorerMode('map', { scrollTop: true });
+    });
+  }
+
   // 手機版雙模式切換（地圖選區｜醫院清單）
   [el.mobileModeMapBtn, el.mobileModeListBtn].forEach((btn) => {
     if (!btn) return;
@@ -2068,7 +2082,7 @@ function bindEvents() {
     renderHospitalCards(lastFilteredList);
   });
 
-  // 重設全部篩選
+  // 重設全部篩選（含取消定位排序）
   const resetAll = () => {
     state.selectedCounty = null;
     state.selectedTown = null;
@@ -2079,7 +2093,11 @@ function bindEvents() {
     state.departmentFromAI = false;
     state.seniorFeatures.clear();
     state.keyword = '';
+    state.sortByDistance = false;
+    state.userLocation = null;
     state.displayLimit = PAGE_SIZE;
+
+    updateGeoBannerUI('idle');
 
     el.departmentSelect.value = '全部';
     el.aiAppliedBadge.hidden = true;

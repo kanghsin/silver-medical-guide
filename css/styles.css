@@ -2161,6 +2161,23 @@ body.high-contrast .feature-chip.is-active {
   flex-wrap: wrap;
 }
 
+.results-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mobile-only-action {
+  display: none;
+}
+
+#resetAllFiltersBtn:disabled {
+  opacity: 0.48;
+  cursor: default;
+  transform: none;
+}
+
 .results-count {
   font-size: 1rem;
   font-weight: 800;
@@ -3206,6 +3223,33 @@ body.high-contrast .back-to-top-btn {
     padding: 12px 14px;
     gap: 10px;
     margin-bottom: 12px;
+  }
+
+  /* 手機版清單上方三顆按鈕排成整齊一列：回到地圖選區｜定位最近｜重設篩選 */
+  .results-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .results-toolbar-actions {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .mobile-only-action {
+    display: inline-flex;
+  }
+
+  .results-toolbar-actions .btn {
+    min-width: 0;
+    padding: 7px 4px;
+    min-height: 42px;
+    font-size: clamp(0.75rem, 3.1vw, 0.85rem);
+    white-space: nowrap;
   }
 
   .geo-bar-info span {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=24" />
+  <link rel="stylesheet" href="css/styles.css?v=25" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -478,31 +478,8 @@
               </div>
             </aside>
 
-            <!-- 右欄：定位推薦條 + 多條件篩選 + 全台 805 間院所清單 -->
+            <!-- 右欄：多條件篩選 + 工具列（回到地圖／定位／重設篩選）+ 全台 805 間院所清單 -->
             <div class="results-panel">
-              <div id="geoRecommendBar" class="geo-recommend-bar">
-                <div class="geo-bar-info">
-                  <span class="geo-bar-icon" aria-hidden="true">📍</span>
-                  <div id="geoStatusText">
-                    <strong>想找離自己最近的醫院？</strong>
-                    <span>點擊右側按鈕取得目前定位，系統會自動計算距離並由近到遠為您推薦。</span>
-                  </div>
-                </div>
-                <div class="geo-bar-actions">
-                  <div id="geoScopePills" class="geo-scope-pills" hidden role="group" aria-label="定位推薦範圍">
-                    <button type="button" class="geo-scope-btn is-active" data-geo-scope="adjacent">所在區＋相鄰區</button>
-                    <button type="button" class="geo-scope-btn" data-geo-scope="5km">5 公里內</button>
-                    <button type="button" class="geo-scope-btn" data-geo-scope="10km">10 公里內</button>
-                  </div>
-                  <button type="button" id="locateNearestBtn" class="btn btn-primary btn-sm">
-                    📍 定位推薦最近醫院
-                  </button>
-                  <button type="button" id="clearGeoBtn" class="btn btn-ghost btn-sm" hidden>
-                    ✕ 取消定位
-                  </button>
-                </div>
-              </div>
-
               <div class="filter-card" id="filterCard" aria-label="醫院篩選條件">
                 <!-- 手機版：永遠顯示搜尋框＋收合式進階篩選開關，讓醫院卡片立刻出現在第一屏 -->
                 <div class="mobile-search-strip">
@@ -564,9 +541,35 @@
 
               <div class="results-toolbar">
                 <div id="resultsCountText" class="results-count">正在載入全台院所清單…</div>
-                <button type="button" id="resetAllFiltersBtn" class="btn btn-ghost btn-sm" hidden>
-                  ↺ 重設全部篩選條件
-                </button>
+                <div class="results-toolbar-actions">
+                  <button type="button" id="backToMapFromListBtn" class="btn btn-outline btn-sm mobile-only-action">
+                    🗺️ 回到地圖選區
+                  </button>
+                  <button type="button" id="locateNearestBtn" class="btn btn-primary btn-sm">
+                    📍 定位最近
+                  </button>
+                  <button type="button" id="resetAllFiltersBtn" class="btn btn-ghost btn-sm">
+                    ↺ 重設篩選
+                  </button>
+                </div>
+              </div>
+
+              <!-- 定位狀態與範圍切換橫幅（啟動定位時才展開，平常不佔空間） -->
+              <div id="geoRecommendBar" class="geo-recommend-bar" hidden>
+                <div class="geo-bar-info">
+                  <span class="geo-bar-icon" aria-hidden="true">📍</span>
+                  <div id="geoStatusText"></div>
+                </div>
+                <div class="geo-bar-actions">
+                  <div id="geoScopePills" class="geo-scope-pills" hidden role="group" aria-label="定位推薦範圍">
+                    <button type="button" class="geo-scope-btn is-active" data-geo-scope="adjacent">所在區＋相鄰區</button>
+                    <button type="button" class="geo-scope-btn" data-geo-scope="5km">5 公里內</button>
+                    <button type="button" class="geo-scope-btn" data-geo-scope="10km">10 公里內</button>
+                  </div>
+                  <button type="button" id="clearGeoBtn" class="btn btn-ghost btn-sm" hidden>
+                    ✕ 取消定位
+                  </button>
+                </div>
               </div>
 
               <div id="hospitalListContainer" class="hospital-grid" aria-live="polite"></div>
@@ -834,6 +837,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=24"></script>
+  <script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>
