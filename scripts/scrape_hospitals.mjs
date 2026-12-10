@@ -830,6 +830,14 @@ async function main() {
     return townCentroids[`${county}-${town}`] || { lat: 25.033, lng: 121.5654 };
   };
 
+  let existingData = null;
+  try {
+    existingData = JSON.parse(await fs.readFile(OUTPUT_PATH, 'utf8'));
+  } catch {
+    existingData = null;
+  }
+  const existingHospitals = Array.isArray(existingData?.hospitals) ? existingData.hospitals : [];
+
   let allHospitals = [];
   let sourceMode = 'nhia-live';
   const datasetSummary = [];
@@ -1044,23 +1052,74 @@ async function main() {
     datasetSummary.push({ level: '衛生所', rId: NHIA_MASTER_RID, count: hcCount });
     console.log(`  ✓ 衛生所 (${NHIA_MASTER_RID})：${hcCount} 間`);
   } catch (err) {
-    console.warn(`[就醫一路通爬蟲] 無法連線健保署 API（${err.message}），改採備援名冊`);
-    sourceMode = 'seed-fallback';
-    allHospitals = seedHospitals.map((h) => {
-      const { county, town } = parseCountyAndTown(h.address, countyTownMap);
-      return {
-        ...h,
-        county: county || h.county,
-        town: town || '市區',
-        hasDirectRegUrl: true,
-        crawler: {
-          status: 'verified_seed',
-          statusLabel: '基礎名冊備援模式',
-          source: 'seed',
-          checkedAt: startedAt.toISOString()
+    console.warn(`[就醫一路通爬蟲] 無法連線健保署 API（${err.message}），啟用完整名冊保留模式`);
+    if (existingHospitals.length >= 400) {
+      // 保留既有的完整 805 間全台醫院與衛生所名冊，並套用最新 official-urls.json 進行全站連線健康巡檢！
+      sourceMode = 'cached-nhia-with-live-linkcheck';
+      allHospitals = existingHospitals.map((h) => {
+        const isHc = h.level === '衛生所';
+        if (isHc) {
+          const bureauUrl = officialUrls.healthBureauByCounty?.[h.county] || h.nhiDetailUrl;
+          return {
+            ...h,
+            websiteUrl: bureauUrl,
+            registrationUrl: bureauUrl,
+            hasDirectRegUrl: true,
+            urlType: 'health_bureau',
+            crawler: {
+              ...(h.crawler || {}),
+              checkedAt: startedAt.toISOString()
+            }
+          };
         }
-      };
-    });
+        // 還原為最新 official-urls.json 設定，再交由下方的即時巡檢決定是否正常或自動修復
+        const seed = matchSeedRecord(h.name, h.county, seedHospitals);
+        const links = resolveOfficialLinks(h.name, h.county, seed, h.nhiDetailUrl);
+        // 保留多院區展開醫院的專屬掛號網址
+        const keepBranchUrl = h.crawler?.source?.includes('院區') && h.crawler?.originalRegUrl;
+        return {
+          ...h,
+          websiteUrl: keepBranchUrl ? h.websiteUrl : links.websiteUrl,
+          registrationUrl: keepBranchUrl ? h.crawler.originalRegUrl : links.registrationUrl,
+          hasDirectRegUrl: keepBranchUrl ? true : links.hasDirectRegUrl,
+          urlType: keepBranchUrl ? 'direct_reg' : links.urlType,
+          crawler: {
+            status: 'online',
+            statusLabel: '名冊保留・巡檢中',
+            source: h.crawler?.source || 'NHIA cached',
+            checkedAt: startedAt.toISOString()
+          }
+        };
+      });
+    } else {
+      sourceMode = 'seed-fallback';
+      allHospitals = seedHospitals.map((h) => {
+        const { county, town } = parseCountyAndTown(h.address, countyTownMap);
+        const coords = resolveCoords(h.name, county || h.county, town || '市區');
+        return {
+          ...h,
+          county: county || h.county,
+          town: town || '市區',
+          lat: coords.lat,
+          lng: coords.lng,
+          hasDirectRegUrl: true,
+          urlType: h.registrationUrl === h.websiteUrl ? 'official_home' : 'direct_reg',
+          crawler: {
+            status: 'verified_seed',
+            statusLabel: '基礎名冊備援模式',
+            source: 'seed',
+            checkedAt: startedAt.toISOString()
+          }
+        };
+      });
+    }
+  }
+
+  // 安全防呆：絕對禁止在已有 400+ 間完整名冊的情況下覆寫成較少數量
+  if (allHospitals.length < 400 && existingHospitals.length >= 400) {
+    console.warn(`[就醫一路通爬蟲] 防呆觸發：新清單僅 ${allHospitals.length} 間，強制保留既有 ${existingHospitals.length} 間名冊`);
+    allHospitals = existingHospitals;
+    sourceMode = 'cached-nhia-protected';
   }
 
   const levelRank = { '醫學中心': 1, '區域醫院': 2, '地區醫院': 3, '衛生所': 4 };
@@ -1070,9 +1129,9 @@ async function main() {
     return a.county.localeCompare(b.county, 'zh-Hant') || a.name.localeCompare(b.name, 'zh-Hant');
   });
 
-  // 每次定期更新同步執行全站官網與掛號連結健康檢查（自動修復 404／失效連結）
+  // 每次定期更新皆執行全站官網與掛號連結健康檢查（不論健保署 API 是否因海外 IP 受限，均照常巡檢全部官網連結！）
   let linkHealth = null;
-  if (sourceMode === 'nhia-live') {
+  if (process.env.SKIP_NETWORK !== '1') {
     console.log('[就醫一路通爬蟲] 正在檢測各醫院官網與掛號系統連線狀態…');
     linkHealth = await verifyAndHealAllLinks(allHospitals);
     console.log(
