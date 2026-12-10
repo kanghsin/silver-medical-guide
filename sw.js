@@ -1,5 +1,5 @@
 // 就醫一路通 Service Worker — 加速開啟速度（目標 < 2 秒）並保持每 6 小時資料自動更新
-const CACHE_NAME = 'silver-medical-v36';
+const CACHE_NAME = 'silver-medical-v37';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -8,10 +8,10 @@ self.addEventListener('install', (event) => {
       cache.addAll([
         './',
         './index.html',
-        './css/styles.css?v=36',
-        './js/app.js?v=36',
-        './js/taiwan-map.js?v=36',
-        './js/triage-engine.js?v=36'
+        './css/styles.css?v=37',
+        './js/app.js?v=37',
+        './js/taiwan-map.js?v=37',
+        './js/triage-engine.js?v=37'
       ]).catch(() => {})
     )
   );
