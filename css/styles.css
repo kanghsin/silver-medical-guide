@@ -1470,6 +1470,33 @@ body.high-contrast .disclaimer-box {
   background: var(--border);
 }
 
+/* 手機／平板專用控制列（桌機隱藏） */
+.mobile-explorer-bar {
+  display: none;
+}
+
+.mobile-filter-toggle-btn {
+  display: none;
+}
+
+.mobile-search-strip {
+  margin-bottom: 14px;
+}
+
+.filter-count-dot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
 .explorer-layout {
   display: grid;
   grid-template-columns: minmax(460px, 560px) 1fr;
@@ -1568,11 +1595,11 @@ body.high-contrast .disclaimer-box {
   margin-bottom: 10px;
 }
 
-/* 三-1：手機／窄螢幕專用「直接跳到醫院清單」快捷鈕（桌機隱藏） */
+/* 三-1：手機／窄螢幕專用地圖下方「查看醫院清單」快捷鈕（桌機隱藏） */
 .mobile-jump-list-btn {
   display: none;
   width: 100%;
-  margin-bottom: 10px;
+  margin-top: 12px;
   border-radius: 12px;
 }
 
@@ -3010,8 +3037,93 @@ body.high-contrast .back-to-top-btn {
 
 /* ==================== Responsive ==================== */
 @media (max-width: 1080px) {
+  /* 手機／平板精簡頂部雜訊，第一屏立刻進入操作 */
+  #panel-explorer .page-section {
+    padding: 16px 0 44px;
+  }
+
+  #panel-explorer .section-heading {
+    margin-bottom: 12px;
+  }
+
+  #panel-explorer .section-heading h1 {
+    font-size: 1.32rem;
+    margin-bottom: 0;
+  }
+
+  #panel-explorer .section-heading p,
+  #panel-explorer .crawler-mini-card,
+  #panel-explorer .section-tag {
+    display: none;
+  }
+
+  /* 手機專屬雙模式切換列＋縣市／行政區快速選單 */
+  .mobile-explorer-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .mobile-mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--bg-soft);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+  }
+
+  .mobile-mode-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .mobile-mode-btn.is-active {
+    background: linear-gradient(135deg, #3b8ef3 0%, #2574d8 100%);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(43, 125, 233, 0.28);
+  }
+
+  body.high-contrast .mobile-mode-btn.is-active {
+    background: #ffd60a;
+    color: #000000;
+  }
+
+  .mobile-area-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mobile-select {
+    min-height: 42px;
+    padding: 7px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  /* 依手機模式只顯示「地圖」或「清單」，徹底告別落落長捲動！ */
   .explorer-layout {
     grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .explorer-layout.mobile-mode-map .results-panel {
+    display: none;
+  }
+
+  .explorer-layout.mobile-mode-list .map-panel {
+    display: none;
   }
 
   .mobile-jump-list-btn {
@@ -3026,9 +3138,80 @@ body.high-contrast .back-to-top-btn {
     padding-right: 0;
   }
 
+  .map-panel {
+    padding: 14px;
+  }
+
+  /* 手機觸控不需要「將滑鼠移至地圖…」閒置提示列 */
+  .map-hover-banner:not(.is-hovering) {
+    display: none;
+  }
+
   .map-stage {
-    max-width: 560px;
+    max-width: 420px;
     margin: 0 auto;
+  }
+
+  .taiwan-svg {
+    max-height: 54vh;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  /* 手機版清單模式：進階篩選預設收合，第一眼就能看到定位條、搜尋框與醫院卡片！ */
+  .filter-card {
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .mobile-search-strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 0;
+  }
+
+  .mobile-search-group {
+    flex: 1;
+  }
+
+  .mobile-search-group .filter-label {
+    display: none;
+  }
+
+  .mobile-filter-toggle-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .advanced-filters-body {
+    display: none;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--border);
+  }
+
+  .filter-card.is-filters-open .advanced-filters-body {
+    display: block;
+  }
+
+  .geo-recommend-bar {
+    padding: 12px 14px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .geo-bar-info span {
+    display: none;
+  }
+
+  .geo-recommend-bar.is-active .geo-bar-info span,
+  .geo-recommend-bar.is-error .geo-bar-info span {
+    display: block;
   }
 
   .result-main-grid {

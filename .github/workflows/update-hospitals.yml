@@ -1,9 +1,13 @@
-name: Update Taiwan Hospitals Data (Every 6 Hours)
+name: Update Taiwan Hospitals Data (Daily 02/08/14/20 TST)
 
 on:
   schedule:
-    # 每 6 小時執行一次（UTC 00:00, 06:00, 12:00, 18:00 = 台北時間 08:00, 14:00, 20:00, 02:00）
-    - cron: '0 */6 * * *'
+    # 固定每日台北時間 02:00、08:00、14:00、20:00 自動執行
+    # 依 GitHub Actions 最佳實踐避開整點 :00 全球尖峰，於 :05 分穩定觸發不漏跑
+    - cron: '5 18 * * *'  # 台北時間每日 02:05 (UTC 18:05)
+    - cron: '5 0 * * *'   # 台北時間每日 08:05 (UTC 00:05)
+    - cron: '5 6 * * *'   # 台北時間每日 14:05 (UTC 06:05)
+    - cron: '5 12 * * *'  # 台北時間每日 20:05 (UTC 12:05)
   workflow_dispatch:
 
 permissions:
@@ -21,7 +25,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run 6-hour hospital crawler
+      - name: Run hospital crawler and live link health check
         run: node scripts/scrape_hospitals.mjs
 
       - name: Commit and push updated hospital data
@@ -32,6 +36,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore(crawler): auto-update hospital data ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M') TST)"
+            git commit -m "chore(crawler): auto-update hospital data & link health ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M') TST)"
+            git pull --rebase origin main || true
             git push
           fi

@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=20';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=21';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=20';
+} from './triage-engine.js?v=21';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -33,6 +33,8 @@ const state = {
   selectedCounty: null, // null = 全台灣總覽；有值 = 該縣市行政區放大地圖
   selectedTown: null,   // null = 該縣市全區；有值 = 指定鄉鎮市區
   isSubZoom: false,     // true = 開啟第二層都會核心區放大（如新北五股～中永和 10 區）
+  mobileExplorerMode: 'map', // 手機窄螢幕視圖：'map'（互動地圖）| 'list'（醫院清單）
+  mobileFiltersOpen: false,
   ownership: '全部',
   level: '全部',
   department: '全部',
@@ -119,6 +121,15 @@ const el = {
   mapHoverContent: document.getElementById('mapHoverContent'),
   mapSubZoomBar: document.getElementById('mapSubZoomBar'),
   toggleSubZoomBtn: document.getElementById('toggleSubZoomBtn'),
+  explorerLayout: document.getElementById('explorerLayout'),
+  mobileModeMapBtn: document.getElementById('mobileModeMapBtn'),
+  mobileModeListBtn: document.getElementById('mobileModeListBtn'),
+  mobileModeCount: document.getElementById('mobileModeCount'),
+  mobileCountySelect: document.getElementById('mobileCountySelect'),
+  mobileTownSelect: document.getElementById('mobileTownSelect'),
+  filterCard: document.getElementById('filterCard'),
+  toggleMobileFiltersBtn: document.getElementById('toggleMobileFiltersBtn'),
+  mobileActiveFilterBadge: document.getElementById('mobileActiveFilterBadge'),
   mobileJumpListBtn: document.getElementById('mobileJumpListBtn'),
   mobileJumpCount: document.getElementById('mobileJumpCount'),
   taiwanMapContainer: document.getElementById('taiwanMapContainer'),
@@ -586,6 +597,79 @@ function runTriageEvaluation() {
   el.triageResultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+function isMobileExplorerViewport() {
+  return window.matchMedia('(max-width: 1080px)').matches;
+}
+
+function setMobileExplorerMode(mode, { scrollTop = false } = {}) {
+  state.mobileExplorerMode = mode === 'list' ? 'list' : 'map';
+  if (el.explorerLayout) {
+    el.explorerLayout.classList.toggle('mobile-mode-map', state.mobileExplorerMode === 'map');
+    el.explorerLayout.classList.toggle('mobile-mode-list', state.mobileExplorerMode === 'list');
+  }
+  if (el.mobileModeMapBtn) {
+    const active = state.mobileExplorerMode === 'map';
+    el.mobileModeMapBtn.classList.toggle('is-active', active);
+    el.mobileModeMapBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+  }
+  if (el.mobileModeListBtn) {
+    const active = state.mobileExplorerMode === 'list';
+    el.mobileModeListBtn.classList.toggle('is-active', active);
+    el.mobileModeListBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+  }
+  if (scrollTop && isMobileExplorerViewport()) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function syncMobileAreaSelects(countyCounts, townCounts) {
+  if (!el.mobileCountySelect || !el.mobileTownSelect) return;
+
+  // 縣市下拉選單
+  const allCounties = REGIONS.flatMap((r) => r.counties);
+  el.mobileCountySelect.innerHTML = '<option value="">全台灣 22 縣市</option>';
+  allCounties.forEach((c) => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = `${c} (${countyCounts[c] || 0})`;
+    el.mobileCountySelect.appendChild(opt);
+  });
+  el.mobileCountySelect.value = state.selectedCounty || '';
+
+  // 行政區下拉選單
+  if (state.selectedCounty && state.atlas?.townsByCounty[state.selectedCounty]) {
+    el.mobileTownSelect.disabled = false;
+    const towns = [...state.atlas.townsByCounty[state.selectedCounty]].sort((a, b) => {
+      const diff = (townCounts[b.town] || 0) - (townCounts[a.town] || 0);
+      return diff !== 0 ? diff : a.town.localeCompare(b.town, 'zh-Hant');
+    });
+    el.mobileTownSelect.innerHTML = `<option value="">全${state.selectedCounty} (${countyCounts[state.selectedCounty] || 0})</option>`;
+    towns.forEach((t) => {
+      const cnt = townCounts[t.town] || 0;
+      const opt = document.createElement('option');
+      opt.value = t.town;
+      opt.textContent = cnt > 0 ? `${t.town} (${cnt})` : t.town;
+      el.mobileTownSelect.appendChild(opt);
+    });
+    el.mobileTownSelect.value = state.selectedTown || '';
+  } else {
+    el.mobileTownSelect.disabled = true;
+    el.mobileTownSelect.innerHTML = '<option value="">請先選縣市</option>';
+  }
+}
+
+function updateMobileFilterBadge() {
+  if (!el.mobileActiveFilterBadge) return;
+  let count = 0;
+  if (state.ownership !== '全部') count++;
+  if (state.level !== '全部') count++;
+  if (state.department !== '全部') count++;
+  count += state.seniorFeatures.size;
+
+  el.mobileActiveFilterBadge.textContent = String(count);
+  el.mobileActiveFilterBadge.hidden = count === 0;
+}
+
 function applyDepartmentFilterAndGoMap(dept) {
   // 確認下拉選單中有此科別
   const hasOption = Array.from(el.departmentSelect.options).some((o) => o.value === dept);
@@ -594,6 +678,9 @@ function applyDepartmentFilterAndGoMap(dept) {
   state.displayLimit = PAGE_SIZE;
   el.departmentSelect.value = state.department;
   el.aiAppliedBadge.hidden = !hasOption;
+  if (isMobileExplorerViewport()) {
+    setMobileExplorerMode('list');
+  }
   updateExplorerView();
   switchTab('explorer');
 }
@@ -850,6 +937,9 @@ function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = f
       state.isSubZoom = false;
       state.displayLimit = PAGE_SIZE;
 
+      if (isMobileExplorerViewport()) {
+        setMobileExplorerMode('list');
+      }
       updateGeoBannerUI('active');
       updateExplorerView();
       scrollResultsListToTop();
@@ -893,6 +983,10 @@ function handleSelectCounty(county) {
 function handleSelectTown(town) {
   state.selectedTown = state.selectedTown === town ? null : town;
   state.displayLimit = PAGE_SIZE;
+  // 手機版選完特定行政區後，自動切換到醫院清單立刻看到結果！
+  if (state.selectedTown && isMobileExplorerViewport()) {
+    setMobileExplorerMode('list', { scrollTop: true });
+  }
   updateExplorerView();
   scrollResultsListToTop();
 }
@@ -1027,6 +1121,8 @@ function updateExplorerView() {
   });
 
   renderQuickAreaButtons(countyCounts, townCounts);
+  syncMobileAreaSelects(countyCounts, townCounts);
+  updateMobileFilterBadge();
 
   // 最終篩選醫院名單（若開啟定位推薦，僅保留「所在區＋相鄰區」或指定公里內院所，並依距離由近到遠排序）
   let filtered = (state.selectedTown
@@ -1091,6 +1187,9 @@ function updateExplorerView() {
   el.resultsCountText.textContent = `${areaLabel}${deptLabel}：共找到 ${filtered.length} 間符合院所`;
   if (el.mobileJumpCount) {
     el.mobileJumpCount.textContent = String(filtered.length);
+  }
+  if (el.mobileModeCount) {
+    el.mobileModeCount.textContent = String(filtered.length);
   }
 
   renderHospitalCards(filtered);
@@ -1616,6 +1715,9 @@ function bindEvents() {
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
+      if (isMobileExplorerViewport()) {
+        setMobileExplorerMode('list');
+      }
       updateExplorerView();
       switchTab('explorer');
     });
@@ -1735,11 +1837,53 @@ function bindEvents() {
 
   if (el.mobileJumpListBtn) {
     el.mobileJumpListBtn.addEventListener('click', () => {
-      if (!el.resultsCountText) return;
-      const stickyBar = document.querySelector('.primary-tabs-bar');
-      const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 12 : 80;
-      const targetY = Math.max(0, window.scrollY + el.resultsCountText.getBoundingClientRect().top - offset);
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
+      setMobileExplorerMode('list', { scrollTop: true });
+    });
+  }
+
+  // 手機版雙模式切換（地圖選區｜醫院清單）
+  [el.mobileModeMapBtn, el.mobileModeListBtn].forEach((btn) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      setMobileExplorerMode(btn.dataset.mobileMode, { scrollTop: true });
+    });
+  });
+
+  // 手機版快速縣市／行政區下拉選單
+  if (el.mobileCountySelect) {
+    el.mobileCountySelect.addEventListener('change', (e) => {
+      const val = e.target.value;
+      state.selectedCounty = val || null;
+      state.selectedTown = null;
+      state.isSubZoom = false;
+      state.displayLimit = PAGE_SIZE;
+      updateExplorerView();
+    });
+  }
+
+  if (el.mobileTownSelect) {
+    el.mobileTownSelect.addEventListener('change', (e) => {
+      const val = e.target.value;
+      state.selectedTown = val || null;
+      state.displayLimit = PAGE_SIZE;
+      if (val && isMobileExplorerViewport()) {
+        setMobileExplorerMode('list', { scrollTop: true });
+      }
+      updateExplorerView();
+    });
+  }
+
+  // 手機版進階篩選收合切換
+  if (el.toggleMobileFiltersBtn && el.filterCard) {
+    el.toggleMobileFiltersBtn.addEventListener('click', () => {
+      state.mobileFiltersOpen = !state.mobileFiltersOpen;
+      el.filterCard.classList.toggle('is-filters-open', state.mobileFiltersOpen);
+      el.toggleMobileFiltersBtn.setAttribute('aria-expanded', state.mobileFiltersOpen ? 'true' : 'false');
+      el.toggleMobileFiltersBtn.innerHTML = state.mobileFiltersOpen
+        ? `🎛️ 收合篩選<span id="mobileActiveFilterBadge" class="filter-count-dot" hidden>0</span> ▴`
+        : `🎛️ 進階篩選<span id="mobileActiveFilterBadge" class="filter-count-dot" hidden>0</span> ▾`;
+      el.mobileActiveFilterBadge = document.getElementById('mobileActiveFilterBadge');
+      updateMobileFilterBadge();
     });
   }
 

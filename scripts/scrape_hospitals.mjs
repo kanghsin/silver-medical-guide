@@ -1080,8 +1080,29 @@ async function main() {
     );
   }
 
+function getNextFixedTaipeiSlot(nowDate) {
+  // 固定每日台北時間 02:00、08:00、14:00、20:00（對應 UTC+8）
+  const taipeiMs = nowDate.getTime() + 8 * 60 * 60 * 1000;
+  const taipeiDate = new Date(taipeiMs);
+  const year = taipeiDate.getUTCFullYear();
+  const month = taipeiDate.getUTCMonth();
+  const day = taipeiDate.getUTCDate();
+  const hour = taipeiDate.getUTCHours();
+
+  const slots = [2, 8, 14, 20];
+  let nextHour = slots.find((h) => h > hour);
+  let nextDayOffset = 0;
+  if (nextHour === undefined) {
+    nextHour = slots[0];
+    nextDayOffset = 1;
+  }
+  // 轉回真實 UTC Date（減回 8 小時）
+  const targetUtcMs = Date.UTC(year, month, day + nextDayOffset, nextHour, 0, 0) - 8 * 60 * 60 * 1000;
+  return new Date(targetUtcMs);
+}
+
   const finishedAt = new Date();
-  const nextUpdate = new Date(finishedAt.getTime() + 6 * 60 * 60 * 1000);
+  const nextUpdate = getNextFixedTaipeiSlot(finishedAt);
   const countiesSet = new Set(allHospitals.map((h) => h.county));
   const townsSet = new Set(allHospitals.map((h) => `${h.county}-${h.town}`));
 
@@ -1100,7 +1121,7 @@ async function main() {
       nextScheduledUpdate: nextUpdate.toISOString(),
       nextScheduledUpdateTaipei: formatTaipeiTime(nextUpdate),
       updateIntervalHours: 6,
-      cronSchedule: '0 */6 * * *',
+      cronSchedule: '5 0,6,12,18 * * * (台北時間每日 02:00 / 08:00 / 14:00 / 20:00)',
       sourceMode,
       datasets: datasetSummary,
       totalHospitals: allHospitals.length,

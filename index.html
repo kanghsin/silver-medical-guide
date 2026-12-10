@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20" />
+  <link rel="stylesheet" href="css/styles.css?v=21" />
 </head>
 <body class="splash-active">
   <!-- ==================== 開場歡迎動畫：就醫一路通 + 0%~100% 趴數條 → 五字圍成圓形往外散開 ==================== -->
@@ -406,7 +406,28 @@
             </div>
           </div>
 
-          <div class="explorer-layout">
+          <!-- 手機／平板專用極速控制列：雙模式切換（地圖選區｜醫院清單）＋ 縣市／行政區快速選單 -->
+          <div class="mobile-explorer-bar" id="mobileExplorerBar">
+            <div class="mobile-mode-switch" role="tablist" aria-label="手機檢視模式切換">
+              <button type="button" class="mobile-mode-btn is-active" id="mobileModeMapBtn" data-mobile-mode="map" aria-selected="true">
+                🗺️ 互動地圖選區
+              </button>
+              <button type="button" class="mobile-mode-btn" id="mobileModeListBtn" data-mobile-mode="list" aria-selected="false">
+                📋 醫院清單（<span id="mobileModeCount">—</span>）
+              </button>
+            </div>
+
+            <div class="mobile-area-selects">
+              <select id="mobileCountySelect" class="select-control mobile-select" aria-label="快速選擇縣市">
+                <option value="">全台灣 22 縣市</option>
+              </select>
+              <select id="mobileTownSelect" class="select-control mobile-select" aria-label="快速選擇行政區" disabled>
+                <option value="">全部行政區</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="explorer-layout mobile-mode-map" id="explorerLayout">
             <!-- 左欄：大尺寸獨立捲動台灣地圖（不跟著旁邊醫院清單一起捲動） -->
             <aside class="map-panel" aria-label="台灣縣市與行政區地圖選擇">
               <div class="map-panel-header">
@@ -421,11 +442,6 @@
                 <span class="hover-pin" aria-hidden="true">📍</span>
                 <div id="mapHoverContent">將滑鼠移至地圖縣市查看院所家數，點擊縣市可放大顯示各行政區</div>
               </div>
-
-              <!-- 三-1：手機／平板窄螢幕專用「直接跳到下方醫院清單」快捷鈕 -->
-              <button type="button" id="mobileJumpListBtn" class="btn btn-primary btn-sm mobile-jump-list-btn">
-                ⬇️ 直接查看下方院所清單（共 <span id="mobileJumpCount">—</span> 間）
-              </button>
 
               <!-- 政府地圖第二層放大控制列（新北市五股～中永和、臺中市中心、高雄市區專屬） -->
               <div id="mapSubZoomBar" class="map-subzoom-bar" hidden>
@@ -442,6 +458,11 @@
                   <div class="map-loading">正在載入內政部標準台灣地圖…</div>
                 </div>
               </div>
+
+              <!-- 手機版地圖下方一鍵查看目前地區醫院清單鈕 -->
+              <button type="button" id="mobileJumpListBtn" class="btn btn-primary mobile-jump-list-btn">
+                📋 查看目前地區院所清單（共 <span id="mobileJumpCount">—</span> 間）→
+              </button>
 
               <div class="map-legend">
                 <span><i class="legend-dot ch-1"></i>1–10間</span>
@@ -482,41 +503,10 @@
                 </div>
               </div>
 
-              <div class="filter-card" aria-label="醫院篩選條件">
-                <div class="filter-row-grid">
-                  <div class="filter-group">
-                    <span class="filter-label">公私立院所</span>
-                    <div class="segmented-control" id="ownershipFilter" role="group" aria-label="公私立篩選">
-                      <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
-                      <button type="button" class="seg-btn" data-value="公立" aria-pressed="false">公立</button>
-                      <button type="button" class="seg-btn" data-value="私立" aria-pressed="false">私立</button>
-                    </div>
-                  </div>
-
-                  <div class="filter-group">
-                    <span class="filter-label">醫療院所評鑑類型</span>
-                    <div class="segmented-control" id="levelFilter" role="group" aria-label="醫療院所類型篩選">
-                      <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
-                      <button type="button" class="seg-btn" data-value="醫學中心" aria-pressed="false">醫學中心</button>
-                      <button type="button" class="seg-btn" data-value="區域醫院" aria-pressed="false">區域醫院</button>
-                      <button type="button" class="seg-btn" data-value="地區醫院" aria-pressed="false">地區醫院</button>
-                      <button type="button" class="seg-btn" data-value="衛生所" aria-pressed="false">衛生所</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="filter-row-grid second-row">
-                  <div class="filter-group">
-                    <label for="departmentSelect" class="filter-label">
-                      看診科別篩選
-                      <span id="aiAppliedBadge" class="ai-applied-badge" hidden>AI 評估套用中</span>
-                    </label>
-                    <select id="departmentSelect" class="select-control">
-                      <option value="全部">全部科別（不限）</option>
-                    </select>
-                  </div>
-
-                  <div class="filter-group">
+              <div class="filter-card" id="filterCard" aria-label="醫院篩選條件">
+                <!-- 手機版：永遠顯示搜尋框＋收合式進階篩選開關，讓醫院卡片立刻出現在第一屏 -->
+                <div class="mobile-search-strip">
+                  <div class="filter-group mobile-search-group">
                     <label for="searchKeywordInput" class="filter-label">搜尋院所名稱、行政區或地址</label>
                     <input
                       type="search"
@@ -525,11 +515,50 @@
                       placeholder="例如：臺大、長庚、慈濟、衛生所、大安區…"
                     />
                   </div>
+                  <button type="button" id="toggleMobileFiltersBtn" class="btn btn-outline btn-sm mobile-filter-toggle-btn" aria-expanded="false">
+                    🎛️ 進階篩選<span id="mobileActiveFilterBadge" class="filter-count-dot" hidden>0</span> ▾
+                  </button>
                 </div>
 
-                <div class="filter-group senior-filter-group">
-                  <span class="filter-label">銀髮友善與長照服務篩選（可複選）</span>
-                  <div id="seniorFeatureFilters" class="feature-chips" role="group" aria-label="銀髮友善特色篩選"></div>
+                <div class="advanced-filters-body" id="advancedFiltersBody">
+                  <div class="filter-row-grid">
+                    <div class="filter-group">
+                      <span class="filter-label">公私立院所</span>
+                      <div class="segmented-control" id="ownershipFilter" role="group" aria-label="公私立篩選">
+                        <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
+                        <button type="button" class="seg-btn" data-value="公立" aria-pressed="false">公立</button>
+                        <button type="button" class="seg-btn" data-value="私立" aria-pressed="false">私立</button>
+                      </div>
+                    </div>
+
+                    <div class="filter-group">
+                      <span class="filter-label">醫療院所評鑑類型</span>
+                      <div class="segmented-control" id="levelFilter" role="group" aria-label="醫療院所類型篩選">
+                        <button type="button" class="seg-btn is-active" data-value="全部" aria-pressed="true">全部</button>
+                        <button type="button" class="seg-btn" data-value="醫學中心" aria-pressed="false">醫學中心</button>
+                        <button type="button" class="seg-btn" data-value="區域醫院" aria-pressed="false">區域醫院</button>
+                        <button type="button" class="seg-btn" data-value="地區醫院" aria-pressed="false">地區醫院</button>
+                        <button type="button" class="seg-btn" data-value="衛生所" aria-pressed="false">衛生所</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="filter-row-grid second-row">
+                    <div class="filter-group">
+                      <label for="departmentSelect" class="filter-label">
+                        看診科別篩選
+                        <span id="aiAppliedBadge" class="ai-applied-badge" hidden>AI 評估套用中</span>
+                      </label>
+                      <select id="departmentSelect" class="select-control">
+                        <option value="全部">全部科別（不限）</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="filter-group senior-filter-group">
+                    <span class="filter-label">銀髮友善與長照服務篩選（可複選）</span>
+                    <div id="seniorFeatureFilters" class="feature-chips" role="group" aria-label="銀髮友善特色篩選"></div>
+                  </div>
                 </div>
               </div>
 
@@ -737,8 +766,8 @@
         <div class="crawler-explain">
           <h4>⚙️ 自動同步機制說明</h4>
           <p>
-            本專案透過 <code>.github/workflows/update-hospitals.yml</code> 設定 <code>cron: '0 */6 * * *'</code>，
-            於每日台北時間 <strong>02:00、08:00、14:00、20:00</strong> 自動啟動 <code>scripts/scrape_hospitals.mjs</code>，
+            本專案透過 <code>.github/workflows/update-hospitals.yml</code> 固定排程，
+            於<strong>每日台北時間 02:00、08:00、14:00、20:00</strong>（錯峰於 :05 分觸發以避開雲端整點尖峰）自動啟動 <code>scripts/scrape_hospitals.mjs</code>，
             向衛福部健保署開放資料 API 即時同步全台所有營業中醫學中心、區域醫院、地區醫院與公立衛生所名冊，並<strong>自動巡檢各醫院官方網站與網路掛號連結是否可正常開啟</strong>（若偵測到 404 或網址失效會自動降級導回醫院官網首頁或健保署官方專頁），更新至 <code>data/hospitals.json</code>。
           </p>
         </div>
@@ -805,6 +834,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=20"></script>
+  <script type="module" src="js/app.js?v=21"></script>
 </body>
 </html>
