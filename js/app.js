@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=35';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=36';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=35';
+} from './triage-engine.js?v=36';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',

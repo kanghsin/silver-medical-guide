@@ -96,7 +96,7 @@ body.splash-active {
   overflow: hidden;
 }
 
-/* ==================== 開場歡迎畫面：就醫一路通 + 進度條 → 跑完直接進入首頁 ==================== */
+/* ==================== 開場歡迎畫面：就醫一路通 + 進度條 → 達 100% 後五字向螢幕外散開 ==================== */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -105,10 +105,19 @@ body.splash-active {
   place-items: center;
   background: radial-gradient(circle at 50% 42%, #f4faff 0%, #dceeff 52%, #bddcf9 100%);
   overflow: hidden;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+
+.splash-screen.phase-burst {
+  background: radial-gradient(circle at 50% 42%, rgba(244, 250, 255, 0) 0%, rgba(189, 220, 249, 0) 100%);
+  transition: background 0.5s ease, opacity 0.55s ease;
+  pointer-events: none;
 }
 
 .splash-screen.phase-exit {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .splash-skip-btn {
@@ -124,11 +133,16 @@ body.splash-active {
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, opacity 0.25s ease;
 }
 
 .splash-skip-btn:hover {
   background: #ffffff;
+}
+
+.splash-screen.phase-burst .splash-skip-btn {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .splash-stage {
@@ -161,11 +175,45 @@ body.splash-active {
   border: 2.5px solid #96c5f7;
   border-radius: 18px;
   box-shadow: 0 10px 24px rgba(43, 125, 233, 0.2);
+  transition: transform 0.56s cubic-bezier(0.32, 0, 0.67, 0), opacity 0.52s ease-in;
+  will-change: transform, opacity;
+}
+
+.splash-screen.phase-burst .splash-char[data-idx="0"] {
+  transform: translate(-55vw, -34vh) scale(1.38) rotate(-26deg);
+  opacity: 0;
+}
+
+.splash-screen.phase-burst .splash-char[data-idx="1"] {
+  transform: translate(-28vw, 44vh) scale(1.36) rotate(18deg);
+  opacity: 0;
+}
+
+.splash-screen.phase-burst .splash-char[data-idx="2"] {
+  transform: translate(0vw, -52vh) scale(1.42) rotate(-10deg);
+  opacity: 0;
+}
+
+.splash-screen.phase-burst .splash-char[data-idx="3"] {
+  transform: translate(28vw, 44vh) scale(1.36) rotate(-18deg);
+  opacity: 0;
+}
+
+.splash-screen.phase-burst .splash-char[data-idx="4"] {
+  transform: translate(55vw, -34vh) scale(1.38) rotate(26deg);
+  opacity: 0;
 }
 
 .splash-progress-wrap {
   width: min(360px, 84vw);
   text-align: center;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.splash-screen.phase-burst .splash-progress-wrap {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
 }
 
 .splash-tagline {

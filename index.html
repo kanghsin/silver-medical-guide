@@ -6,22 +6,22 @@
   <title>就醫一路通｜全台銀髮友善醫院地圖、AI 症狀評估與官方掛號導航</title>
   <meta name="description" content="就醫一路通：專為銀髮族與照護家屬設計的全台 805 間醫院與衛生所導航網站，整合首頁安心就醫小幫手、AI 症狀科別評估、內政部標準台灣 22 縣市與 368 行政區放大地圖，每 6 小時自動同步衛福部健保署開放資料。" />
   <link rel="preload" href="./data/hospitals.json" as="fetch" crossorigin="anonymous" />
-  <link rel="modulepreload" href="js/app.js?v=35" />
-  <link rel="modulepreload" href="js/taiwan-map.js?v=35" />
-  <link rel="modulepreload" href="js/triage-engine.js?v=35" />
-  <link rel="stylesheet" href="css/styles.css?v=35" />
+  <link rel="modulepreload" href="js/app.js?v=36" />
+  <link rel="modulepreload" href="js/taiwan-map.js?v=36" />
+  <link rel="modulepreload" href="js/triage-engine.js?v=36" />
+  <link rel="stylesheet" href="css/styles.css?v=36" />
 </head>
 <body class="splash-active">
-  <!-- ==================== 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完淡出進入首頁 ==================== -->
+  <!-- ==================== 開場歡迎畫面：就醫一路通 + 0%~100% 進度條 → 跑完向螢幕外散開 ==================== -->
   <div id="splashScreen" class="splash-screen" role="dialog" aria-label="就醫一路通歡迎畫面">
     <button type="button" id="skipSplashBtn" class="splash-skip-btn">略過動畫 ✕</button>
     <div class="splash-stage">
       <div class="splash-chars" id="splashChars" aria-label="就醫一路通">
-        <span class="splash-char">就</span>
-        <span class="splash-char">醫</span>
-        <span class="splash-char">一</span>
-        <span class="splash-char">路</span>
-        <span class="splash-char">通</span>
+        <span class="splash-char" data-idx="0">就</span>
+        <span class="splash-char" data-idx="1">醫</span>
+        <span class="splash-char" data-idx="2">一</span>
+        <span class="splash-char" data-idx="3">路</span>
+        <span class="splash-char" data-idx="4">通</span>
       </div>
       <div class="splash-progress-wrap" id="splashProgressWrap">
         <p class="splash-tagline">全台銀髮友善醫療導航平台</p>
@@ -857,7 +857,7 @@
     <span class="top-text">頂端</span>
   </button>
 
-  <!-- 極速零等待開場進度條（直接於 HTML 內即時執行，不等外部 JS 下載，約 0.65 秒跑完直接進入首頁） -->
+  <!-- 開場進度條（等畫面首次繪製完成後從 0% 清楚跑到 100%，接著五字直接向螢幕外散開進入首頁） -->
   <script>
     (function () {
       var splash = document.getElementById('splashScreen');
@@ -865,6 +865,7 @@
       var pctEl = document.getElementById('splashPercent');
       var bar = document.getElementById('splashProgressBar');
       var done = false;
+      var started = false;
       var rafId = null;
 
       var dismiss = function () {
@@ -881,24 +882,40 @@
       var skip = document.getElementById('skipSplashBtn');
       if (skip) skip.addEventListener('click', dismiss);
 
-      var duration = 650;
-      var start = performance.now();
-      var tick = function (now) {
-        if (done) return;
-        var raw = Math.min((now - start) / duration, 1);
-        var eased = 1 - Math.pow(1 - raw, 2.2);
-        var pct = Math.round(eased * 100);
-        if (fill) fill.style.width = pct + '%';
-        if (pctEl) pctEl.textContent = pct + '%';
-        if (bar) bar.setAttribute('aria-valuenow', String(pct));
-        if (raw < 1) {
-          rafId = requestAnimationFrame(tick);
-        } else {
-          setTimeout(dismiss, 40);
-        }
+      var startProgress = function () {
+        if (started || done) return;
+        started = true;
+        var duration = 1100;
+        var start = performance.now();
+        var tick = function (now) {
+          if (done) return;
+          var raw = Math.min((now - start) / duration, 1);
+          var eased = 1 - Math.pow(1 - raw, 2.0);
+          var pct = Math.round(eased * 100);
+          if (fill) fill.style.width = pct + '%';
+          if (pctEl) pctEl.textContent = pct + '%';
+          if (bar) bar.setAttribute('aria-valuenow', String(pct));
+          if (raw < 1) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            // 抵達 100% 後短停 120ms 讓數字看清楚，接著五字直接向螢幕外放射狀散開
+            setTimeout(function () {
+              if (done) return;
+              document.body.classList.remove('splash-active');
+              if (splash) splash.classList.add('phase-burst');
+              setTimeout(dismiss, 560);
+            }, 120);
+          }
+        };
+        rafId = requestAnimationFrame(tick);
       };
-      rafId = requestAnimationFrame(tick);
-      setTimeout(dismiss, 1800);
+
+      // 等畫面完成首次繪製再起跑，確保使用者清楚看到 0% → 100% 全程（最多等 250ms 不拖慢）
+      requestAnimationFrame(function () {
+        requestAnimationFrame(startProgress);
+      });
+      setTimeout(startProgress, 250);
+      setTimeout(dismiss, 3200);
 
       // 註冊 Service Worker 讓後續造訪與切頁幾乎瞬開，同時背景同步每 6 小時最新資料
       if ('serviceWorker' in navigator) {
@@ -912,6 +929,6 @@
   <!-- 輕量操作回饋 Toast（例如複製成功） -->
   <div id="toastNotice" class="toast-notice" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js?v=35"></script>
+  <script type="module" src="js/app.js?v=36"></script>
 </body>
 </html>
