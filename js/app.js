@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=23';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=24';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=23';
+} from './triage-engine.js?v=24';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -684,6 +684,38 @@ function updateMobileFilterBadge() {
   el.mobileActiveFilterBadge.hidden = count === 0;
 }
 
+function scrollToHospitalListTop() {
+  requestAnimationFrame(() => {
+    const target = el.resultsCountText || el.hospitalListContainer;
+    if (!target) return;
+    const stickyBar = document.querySelector('.primary-tabs-bar');
+    const offset = stickyBar ? stickyBar.getBoundingClientRect().height + 10 : 76;
+
+    if (isMobileExplorerViewport()) {
+      const targetY = Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    } else {
+      // 桌機版：先將地圖與清單雙欄區對齊置頂列下方，再把右側清單欄內部精準捲至清單頂端
+      const layoutEl = el.explorerLayout || document.querySelector('.explorer-layout');
+      if (layoutEl) {
+        const layoutY = Math.max(0, window.scrollY + layoutEl.getBoundingClientRect().top - offset);
+        window.scrollTo({ top: layoutY, behavior: 'smooth' });
+      }
+      const resultsPanel = target.closest('.results-panel');
+      if (resultsPanel && resultsPanel.scrollHeight > resultsPanel.clientHeight + 4) {
+        const panelTop = Math.max(0, target.offsetTop - resultsPanel.offsetTop - 10);
+        resultsPanel.scrollTo({ top: panelTop, behavior: 'smooth' });
+      }
+    }
+
+    if (el.resultsCountText) {
+      el.resultsCountText.classList.remove('results-flash');
+      void el.resultsCountText.offsetWidth;
+      el.resultsCountText.classList.add('results-flash');
+    }
+  });
+}
+
 function applyDepartmentFilterAndGoMap(dept) {
   // 確認下拉選單中有此科別
   const hasOption = Array.from(el.departmentSelect.options).some((o) => o.value === dept);
@@ -695,8 +727,9 @@ function applyDepartmentFilterAndGoMap(dept) {
   if (isMobileExplorerViewport()) {
     setMobileExplorerMode('list');
   }
+  switchTab('explorer', { scrollToTop: false });
   updateExplorerView();
-  switchTab('explorer');
+  scrollToHospitalListTop();
 }
 
 /* ---------- 篩選與地圖渲染（支援縣市放大與行政區篩選） ---------- */
@@ -918,7 +951,10 @@ function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = f
   }
 
   if (switchToExplorer) {
-    switchTab('explorer');
+    if (isMobileExplorerViewport()) {
+      setMobileExplorerMode('list');
+    }
+    switchTab('explorer', { scrollToTop: false });
   }
 
   if (!('geolocation' in navigator)) {
@@ -956,7 +992,7 @@ function requestLocationAndRecommend({ deptOverride = null, switchToExplorer = f
       }
       updateGeoBannerUI('active');
       updateExplorerView();
-      scrollResultsListToTop();
+      scrollToHospitalListTop();
     },
     (err) => {
       const msgMap = {
@@ -1944,7 +1980,7 @@ function bindEvents() {
         state.displayLimit = PAGE_SIZE;
         updateGeoBannerUI('active');
         updateExplorerView();
-        scrollResultsListToTop();
+        scrollToHospitalListTop();
       });
     });
   }
