@@ -1,5 +1,27 @@
 [
   {
+    "runAt": "2026-12-14T22:02:57.277Z",
+    "runAtTaipei": "2026/12/15 06:02:57",
+    "totalHospitals": 805,
+    "onlineCount": 805,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 335,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 250,
+      "healthyCount": 94,
+      "protectedCount": 155,
+      "brokenUrlCount": 1,
+      "autoHealedCount": 22,
+      "unreachableSamples": []
+    },
+    "durationMs": 130410,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-14T16:03:11.842Z",
     "runAtTaipei": "2026/12/15 00:03:11",
     "totalHospitals": 805,
@@ -517,38 +539,5 @@
     },
     "durationMs": 109176,
     "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-10T05:28:41.385Z",
-    "runAtTaipei": "2026/12/10 13:28:41",
-    "totalHospitals": 805,
-    "onlineCount": 805,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 335,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 250,
-      "healthyCount": 208,
-      "protectedCount": 39,
-      "brokenUrlCount": 3,
-      "autoHealedCount": 24,
-      "unreachableSamples": [
-        {
-          "name": "埔基醫療財團法人埔里基督教醫院",
-          "reason": "無法連線 (TypeError)",
-          "action": "已自動切換至醫院官網首頁"
-        },
-        {
-          "name": "佛教慈濟醫療財團法人關山慈濟醫院",
-          "reason": "HTTP 404",
-          "action": "已自動切換至醫院官網首頁"
-        }
-      ]
-    },
-    "durationMs": 29156,
-    "trigger": "local-nhia-sync"
   }
 ]
