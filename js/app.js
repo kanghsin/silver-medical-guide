@@ -1,10 +1,10 @@
-import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=37';
+import { REGIONS, METRO_SUBZONES, loadTaiwanAtlas, renderTaiwanGeoMap } from './taiwan-map.js?v=38';
 import {
   SYMPTOM_CATEGORIES,
   PRESET_SYMPTOMS,
   DEPARTMENT_INFO,
   evaluateSymptoms
-} from './triage-engine.js?v=37';
+} from './triage-engine.js?v=38';
 
 const SENIOR_FEATURE_OPTIONS = [
   '高齡整合門診',
@@ -395,7 +395,7 @@ async function ensureScrapeLogsLoaded() {
       scrapeLogsLoaded = true;
     }
   } catch (err) {
-    console.warn('讀取爬蟲紀錄失敗：', err);
+    console.warn('讀取自動抓取紀錄失敗：', err);
   }
   return state.scrapeLogs;
 }
@@ -1530,7 +1530,7 @@ function openHospitalModal(h) {
   document.body.style.overflow = 'hidden';
 }
 
-/* ---------- 爬蟲紀錄 Modal（點擊時才按需載入 scrape-log.json） ---------- */
+/* ---------- 自動抓取紀錄 Modal（點擊時才按需載入 scrape-log.json） ---------- */
 function renderCrawlerLogRows() {
   el.crawlerLogTableBody.innerHTML = '';
   if (!state.scrapeLogs || state.scrapeLogs.length === 0) {

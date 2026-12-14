@@ -672,7 +672,7 @@ async function probeOnce(url, timeoutMs = 7500) {
       code === 'UND_ERR_CONNECT_TIMEOUT' ||
       code === 'ECONNRESET'
     ) {
-      return { state: 'protected', status: null, note: '院所防火牆限制爬蟲（請於台灣一般網路開啟）' };
+      return { state: 'protected', status: null, note: '院所防火牆保護（請於台灣一般網路開啟）' };
     }
     return { state: 'broken', status: null, note: `無法連線 (${code})` };
   } finally {
