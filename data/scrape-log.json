@@ -1,5 +1,27 @@
 [
   {
+    "runAt": "2026-12-17T16:03:27.498Z",
+    "runAtTaipei": "2026/12/18 00:03:27",
+    "totalHospitals": 804,
+    "onlineCount": 804,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 334,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 250,
+      "healthyCount": 93,
+      "protectedCount": 156,
+      "brokenUrlCount": 1,
+      "autoHealedCount": 22,
+      "unreachableSamples": []
+    },
+    "durationMs": 152492,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-17T10:02:58.565Z",
     "runAtTaipei": "2026/12/17 18:02:58",
     "totalHospitals": 804,
@@ -456,34 +478,6 @@
       ]
     },
     "durationMs": 146844,
-    "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-12T16:03:26.098Z",
-    "runAtTaipei": "2026/12/13 00:03:26",
-    "totalHospitals": 805,
-    "onlineCount": 805,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 335,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 251,
-      "healthyCount": 73,
-      "protectedCount": 176,
-      "brokenUrlCount": 2,
-      "autoHealedCount": 23,
-      "unreachableSamples": [
-        {
-          "name": "新北市立聯合醫院（三重院區）",
-          "reason": "無法連線 (ENOTFOUND)",
-          "action": "已自動切換至醫院官網首頁"
-        }
-      ]
-    },
-    "durationMs": 157381,
     "trigger": "workflow_dispatch"
   }
 ]
