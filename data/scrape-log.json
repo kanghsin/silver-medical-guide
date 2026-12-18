@@ -1,5 +1,27 @@
 [
   {
+    "runAt": "2026-12-18T10:02:55.408Z",
+    "runAtTaipei": "2026/12/18 18:02:55",
+    "totalHospitals": 804,
+    "onlineCount": 804,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 334,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 250,
+      "healthyCount": 106,
+      "protectedCount": 143,
+      "brokenUrlCount": 1,
+      "autoHealedCount": 22,
+      "unreachableSamples": []
+    },
+    "durationMs": 121578,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-18T04:03:47.561Z",
     "runAtTaipei": "2026/12/18 12:03:47",
     "totalHospitals": 804,
@@ -433,39 +455,6 @@
       ]
     },
     "durationMs": 178373,
-    "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-13T10:02:45.003Z",
-    "runAtTaipei": "2026/12/13 18:02:45",
-    "totalHospitals": 805,
-    "onlineCount": 805,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 335,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 251,
-      "healthyCount": 95,
-      "protectedCount": 153,
-      "brokenUrlCount": 3,
-      "autoHealedCount": 24,
-      "unreachableSamples": [
-        {
-          "name": "新北市立聯合醫院（三重院區）",
-          "reason": "無法連線 (ENOTFOUND)",
-          "action": "已自動切換至醫院官網首頁"
-        },
-        {
-          "name": "中國醫藥大學新竹附設醫院",
-          "reason": "無法連線 (EHOSTUNREACH)",
-          "action": "暫時切換至健保署專頁（建議電話掛號）"
-        }
-      ]
-    },
-    "durationMs": 115410,
     "trigger": "workflow_dispatch"
   }
 ]
