@@ -1,5 +1,27 @@
 [
   {
+    "runAt": "2026-12-19T16:03:24.535Z",
+    "runAtTaipei": "2026/12/20 00:03:24",
+    "totalHospitals": 804,
+    "onlineCount": 804,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 334,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 250,
+      "healthyCount": 85,
+      "protectedCount": 164,
+      "brokenUrlCount": 1,
+      "autoHealedCount": 22,
+      "unreachableSamples": []
+    },
+    "durationMs": 156104,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-19T10:02:53.211Z",
     "runAtTaipei": "2026/12/19 18:02:53",
     "totalHospitals": 804,
@@ -427,28 +449,6 @@
       "unreachableSamples": []
     },
     "durationMs": 130410,
-    "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-14T16:03:11.842Z",
-    "runAtTaipei": "2026/12/15 00:03:11",
-    "totalHospitals": 805,
-    "onlineCount": 805,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 335,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 250,
-      "healthyCount": 87,
-      "protectedCount": 161,
-      "brokenUrlCount": 2,
-      "autoHealedCount": 25,
-      "unreachableSamples": []
-    },
-    "durationMs": 132962,
     "trigger": "workflow_dispatch"
   }
 ]
