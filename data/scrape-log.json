@@ -1,5 +1,38 @@
 [
   {
+    "runAt": "2026-12-22T04:02:59.290Z",
+    "runAtTaipei": "2026/12/22 12:02:59",
+    "totalHospitals": 804,
+    "onlineCount": 804,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 334,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 250,
+      "healthyCount": 93,
+      "protectedCount": 154,
+      "brokenUrlCount": 3,
+      "autoHealedCount": 24,
+      "unreachableSamples": [
+        {
+          "name": "臺北榮民總醫院蘇澳分院",
+          "reason": "無法連線 (ENETUNREACH)",
+          "action": "暫時切換至健保署專頁（建議電話掛號）"
+        },
+        {
+          "name": "天主教耕莘醫療財團法人永和耕莘醫院",
+          "reason": "無法連線 (ENOTFOUND)",
+          "action": "已自動切換至醫院官網首頁"
+        }
+      ]
+    },
+    "durationMs": 122335,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-21T22:02:58.899Z",
     "runAtTaipei": "2026/12/22 06:02:58",
     "totalHospitals": 804,
@@ -433,28 +466,6 @@
       "unreachableSamples": []
     },
     "durationMs": 132220,
-    "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-17T04:03:13.144Z",
-    "runAtTaipei": "2026/12/17 12:03:13",
-    "totalHospitals": 804,
-    "onlineCount": 804,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 334,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 250,
-      "healthyCount": 86,
-      "protectedCount": 163,
-      "brokenUrlCount": 1,
-      "autoHealedCount": 22,
-      "unreachableSamples": []
-    },
-    "durationMs": 147016,
     "trigger": "workflow_dispatch"
   }
 ]
