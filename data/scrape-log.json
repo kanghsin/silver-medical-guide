@@ -1,5 +1,33 @@
 [
   {
+    "runAt": "2026-12-22T10:02:23.686Z",
+    "runAtTaipei": "2026/12/22 18:02:23",
+    "totalHospitals": 804,
+    "onlineCount": 804,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 334,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 250,
+      "healthyCount": 116,
+      "protectedCount": 132,
+      "brokenUrlCount": 2,
+      "autoHealedCount": 23,
+      "unreachableSamples": [
+        {
+          "name": "臺北榮民總醫院蘇澳分院",
+          "reason": "無法連線 (ENETUNREACH)",
+          "action": "暫時切換至健保署專頁（建議電話掛號）"
+        }
+      ]
+    },
+    "durationMs": 89482,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2026-12-22T04:02:59.290Z",
     "runAtTaipei": "2026/12/22 12:02:59",
     "totalHospitals": 804,
@@ -444,28 +472,6 @@
       "unreachableSamples": []
     },
     "durationMs": 152492,
-    "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-17T10:02:58.565Z",
-    "runAtTaipei": "2026/12/17 18:02:58",
-    "totalHospitals": 804,
-    "onlineCount": 804,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 334,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 250,
-      "healthyCount": 103,
-      "protectedCount": 146,
-      "brokenUrlCount": 1,
-      "autoHealedCount": 22,
-      "unreachableSamples": []
-    },
-    "durationMs": 132220,
     "trigger": "workflow_dispatch"
   }
 ]
