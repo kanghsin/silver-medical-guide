@@ -1,5 +1,27 @@
 [
   {
+    "runAt": "2027-01-02T16:03:31.308Z",
+    "runAtTaipei": "2027/01/03 00:03:31",
+    "totalHospitals": 803,
+    "onlineCount": 803,
+    "levelCounts": {
+      "醫學中心": 29,
+      "區域醫院": 94,
+      "地區醫院": 333,
+      "衛生所": 347
+    },
+    "linkHealth": {
+      "totalUniqueChecked": 251,
+      "healthyCount": 75,
+      "protectedCount": 173,
+      "brokenUrlCount": 3,
+      "autoHealedCount": 35,
+      "unreachableSamples": []
+    },
+    "durationMs": 164151,
+    "trigger": "workflow_dispatch"
+  },
+  {
     "runAt": "2027-01-02T10:02:42.556Z",
     "runAtTaipei": "2027/01/02 18:02:42",
     "totalHospitals": 803,
@@ -433,34 +455,6 @@
       ]
     },
     "durationMs": 101682,
-    "trigger": "workflow_dispatch"
-  },
-  {
-    "runAt": "2026-12-28T16:03:37.725Z",
-    "runAtTaipei": "2026/12/29 00:03:37",
-    "totalHospitals": 803,
-    "onlineCount": 803,
-    "levelCounts": {
-      "醫學中心": 29,
-      "區域醫院": 94,
-      "地區醫院": 333,
-      "衛生所": 347
-    },
-    "linkHealth": {
-      "totalUniqueChecked": 250,
-      "healthyCount": 94,
-      "protectedCount": 153,
-      "brokenUrlCount": 3,
-      "autoHealedCount": 23,
-      "unreachableSamples": [
-        {
-          "name": "安泰醫療社團法人安泰醫院",
-          "reason": "HTTP 502",
-          "action": "暫時切換至健保署專頁（建議電話掛號）"
-        }
-      ]
-    },
-    "durationMs": 159394,
     "trigger": "workflow_dispatch"
   }
 ]
